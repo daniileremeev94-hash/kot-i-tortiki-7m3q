@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Кот и Тортики 🍰</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Comfortaa:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-ico">🍰</span>
+      <div class="brand-text">
+        <b id="brandName">Кот и Тортики</b>
+        <span id="brandTag">кондитерский раннер</span>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="wallet" id="walletBox">
+        <span>🍬</span><b id="walletVal">0</b>
+      </div>
+      <div class="lang-switch" id="langSwitch">
+        <button type="button" data-lang="ru">RU</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="es">ES</button>
+      </div>
+      <button type="button" id="soundBtn" class="icon-btn" aria-label="sound">🔊</button>
+    </div>
+  </header>
+
+  <main class="play-area">
+    <div class="rotate-hint" id="rotateHint"></div>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="game" width="960" height="540"></canvas>
+      <div class="hud hidden" id="hud">
+        <div class="hud-left">
+          <div class="hud-lives" id="hudLives"></div>
+        </div>
+        <div class="hud-center">
+          <div class="hud-chip"><span>🍬</span><b id="hudSweets">0</b></div>
+          <div class="hud-chip"><span>📏</span><b id="hudDist">0</b><span class="unit" id="hudUnit">м</span></div>
+        </div>
+        <div class="hud-right">
+          <div class="hud-chip hud-pet"><span id="hudPetName">Молоко</span><span class="lvl">Lv.<b id="hudLvl">1</b></span></div>
+          <button type="button" id="pauseBtn" class="icon-btn small" aria-label="pause">⏸</button>
+        </div>
+      </div>
+    </div>
+    <p class="desktop-hint" id="desktopHint"></p>
+  </main>
+</div>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div class="overlay" id="ovMenu">
+  <div class="card menu-card">
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="home">Игра</button>
+      <button type="button" data-tab="upgrades">Прокачка</button>
+      <button type="button" data-tab="pets">Питомцы</button>
+      <button type="button" data-tab="skins">Скины</button>
+    </nav>
+    <div id="panel" class="panel"></div>
+  </div>
+</div>
+
+<!-- ПАУЗА -->
+<div class="overlay hidden" id="ovPause">
+  <div class="card small-card">
+    <div class="big-emoji">🐱</div>
+    <h2 id="pauseTitle">Пауза</h2>
+    <p class="sub" id="pauseSub"></p>
+    <div class="btn-col">
+      <button type="button" class="btn btn-primary" id="resumeBtn">Продолжить</button>
+      <button type="button" class="btn btn-alt" id="pauseRestartBtn">Начать заново</button>
+      <button type="button" class="btn btn-ghost" id="pauseMenuBtn">В меню</button>
+    </div>
+  </div>
+</div>
+
+<!-- КОНЕЦ ЗАБЕГА -->
+<div class="overlay hidden" id="ovOver">
+  <div class="card small-card over-card">
+    <div class="big-emoji" id="overEmoji">🙀</div>
+    <h2 id="overTitle"></h2>
+    <div class="record-badge hidden" id="overRecord">🏆</div>
+    <div class="over-stats">
+      <div class="over-stat"><span id="overDistLabel"></span><b id="overDist">0</b></div>
+      <div class="over-stat"><span id="overSweetsLabel"></span><b id="overSweets">0</b></div>
+      <div class="over-stat"><span id="overXpLabel"></span><b id="overXp">0</b></div>
+    </div>
+    <p class="levelup hidden" id="overLevelUp"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="againBtn">Ещё раз 🍰</button>
+      <button type="button" class="btn btn-alt" id="overMenuBtn">В меню</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
