@@ -1,37 +1,37 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Кот и Тортики 🍰</title>
+<title>РљРѕС‚ Рё РўРѕСЂС‚РёРєРё рџЌ°</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>рџђ±</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Comfortaa:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
     <div class="brand">
-      <span class="brand-ico">🍰</span>
+      <span class="brand-ico">рџЌ°</span>
       <div class="brand-text">
-        <b id="brandName">Кот и Тортики</b>
-        <span id="brandTag">кондитерский раннер</span>
+        <b id="brandName">РљРѕС‚ Рё РўРѕСЂС‚РёРєРё</b>
+        <span id="brandTag">РєРѕРЅРґРёС‚РµСЂСЃРєРёР№ СЂР°РЅРЅРµСЂ</span>
       </div>
     </div>
     <div class="top-right">
       <div class="wallet" id="walletBox">
-        <span>🍬</span><b id="walletVal">0</b>
+        <span>рџЌ¬</span><b id="walletVal">0</b>
       </div>
       <div class="lang-switch" id="langSwitch">
         <button type="button" data-lang="ru">RU</button>
         <button type="button" data-lang="en">EN</button>
         <button type="button" data-lang="es">ES</button>
       </div>
-      <button type="button" id="soundBtn" class="icon-btn" aria-label="sound">🔊</button>
+      <button type="button" id="soundBtn" class="icon-btn" aria-label="sound">рџ”Љ</button>
     </div>
   </header>
 
@@ -44,13 +44,13 @@
           <div class="hud-lives" id="hudLives"></div>
         </div>
         <div class="hud-center">
-          <div class="hud-chip"><span>🍬</span><b id="hudSweets">0</b></div>
-          <div class="hud-chip"><span>📏</span><b id="hudDist">0</b><span class="unit" id="hudUnit">м</span></div>
-          <div class="hud-chip hud-buff hidden" id="hudBuff"><span>🍰</span><b>×2</b><span class="buff-time" id="hudBuffTime">15 с</span></div>
+          <div class="hud-chip"><span>рџЌ¬</span><b id="hudSweets">0</b></div>
+          <div class="hud-chip"><span>рџ“Џ</span><b id="hudDist">0</b><span class="unit" id="hudUnit">Рј</span></div>
+          <div class="hud-chip hud-buff hidden" id="hudBuff"><span>рџЌ°</span><b>Г—2</b><span class="buff-time" id="hudBuffTime">15 СЃ</span></div>
         </div>
         <div class="hud-right">
-          <div class="hud-chip hud-pet"><span id="hudPetName">Молоко</span><span class="lvl">Lv.<b id="hudLvl">1</b></span></div>
-          <button type="button" id="pauseBtn" class="icon-btn small" aria-label="pause">⏸</button>
+          <div class="hud-chip hud-pet"><span id="hudPetName">РњРѕР»РѕРєРѕ</span><span class="lvl">Lv.<b id="hudLvl">1</b></span></div>
+          <button type="button" id="pauseBtn" class="icon-btn small" aria-label="pause">вЏё</button>
         </div>
       </div>
     </div>
@@ -58,39 +58,39 @@
   </main>
 </div>
 
-<!-- ГЛАВНОЕ МЕНЮ -->
+<!-- Р“Р›РђР’РќРћР• РњР•РќР® -->
 <div class="overlay" id="ovMenu">
   <div class="card menu-card">
     <nav class="tabs" id="tabs">
-      <button type="button" data-tab="home">Игра</button>
-      <button type="button" data-tab="upgrades">Прокачка</button>
-      <button type="button" data-tab="pets">Питомцы</button>
-      <button type="button" data-tab="skins">Скины</button>
+      <button type="button" data-tab="home">РРіСЂР°</button>
+      <button type="button" data-tab="upgrades">РџСЂРѕРєР°С‡РєР°</button>
+      <button type="button" data-tab="pets">РџРёС‚РѕРјС†С‹</button>
+      <button type="button" data-tab="skins">РЎРєРёРЅС‹</button>
     </nav>
     <div id="panel" class="panel"></div>
   </div>
 </div>
 
-<!-- ПАУЗА -->
+<!-- РџРђРЈР—Рђ -->
 <div class="overlay hidden" id="ovPause">
   <div class="card small-card">
-    <div class="big-emoji">🐱</div>
-    <h2 id="pauseTitle">Пауза</h2>
+    <div class="big-emoji">рџђ±</div>
+    <h2 id="pauseTitle">РџР°СѓР·Р°</h2>
     <p class="sub" id="pauseSub"></p>
     <div class="btn-col">
-      <button type="button" class="btn btn-primary" id="resumeBtn">Продолжить</button>
-      <button type="button" class="btn btn-alt" id="pauseRestartBtn">Начать заново</button>
-      <button type="button" class="btn btn-ghost" id="pauseMenuBtn">В меню</button>
+      <button type="button" class="btn btn-primary" id="resumeBtn">РџСЂРѕРґРѕР»Р¶РёС‚СЊ</button>
+      <button type="button" class="btn btn-alt" id="pauseRestartBtn">РќР°С‡Р°С‚СЊ Р·Р°РЅРѕРІРѕ</button>
+      <button type="button" class="btn btn-ghost" id="pauseMenuBtn">Р’ РјРµРЅСЋ</button>
     </div>
   </div>
 </div>
 
-<!-- КОНЕЦ ЗАБЕГА -->
+<!-- РљРћРќР•Р¦ Р—РђР‘Р•Р“Рђ -->
 <div class="overlay hidden" id="ovOver">
   <div class="card small-card over-card">
-    <div class="big-emoji" id="overEmoji">🙀</div>
+    <div class="big-emoji" id="overEmoji">рџ™Ђ</div>
     <h2 id="overTitle"></h2>
-    <div class="record-badge hidden" id="overRecord">🏆</div>
+    <div class="record-badge hidden" id="overRecord">рџЏ†</div>
     <div class="over-stats">
       <div class="over-stat"><span id="overDistLabel"></span><b id="overDist">0</b></div>
       <div class="over-stat"><span id="overSweetsLabel"></span><b id="overSweets">0</b></div>
@@ -98,16 +98,16 @@
     </div>
     <p class="levelup hidden" id="overLevelUp"></p>
     <div class="btn-row">
-      <button type="button" class="btn btn-primary" id="againBtn">Ещё раз 🍰</button>
-      <button type="button" class="btn btn-alt" id="overMenuBtn">В меню</button>
+      <button type="button" class="btn btn-primary" id="againBtn">Р•С‰С‘ СЂР°Р· рџЌ°</button>
+      <button type="button" class="btn btn-alt" id="overMenuBtn">Р’ РјРµРЅСЋ</button>
     </div>
   </div>
 </div>
 
-<!-- ИМЯ КОТЁНКА -->
+<!-- РРњРЇ РљРћРўРЃРќРљРђ -->
 <div class="overlay hidden" id="ovName">
   <div class="card small-card name-card">
-    <div class="big-emoji" id="nameEmoji">🐱</div>
+    <div class="big-emoji" id="nameEmoji">рџђ±</div>
     <h2 id="nameTitle"></h2>
     <p class="sub" id="nameSub"></p>
     <form class="name-form" id="nameForm" novalidate>
@@ -120,7 +120,7 @@
   </div>
 </div>
 
-<script src="data.js"></script>
-<script src="game.js"></script>
+<script src="data.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
