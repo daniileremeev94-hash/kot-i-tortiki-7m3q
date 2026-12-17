@@ -7,7 +7,7 @@ const I18N = {
     tabs: { home: 'Игра', upgrades: 'Прокачка', pets: 'Питомцы', skins: 'Скины', board: 'Рейтинг' },
     home: {
       heroTitle: 'Беги по тортикам!',
-      heroSub: 'Серый кот в очках мчится по кондитерской вселенной. Перепрыгивай пропасти, собирай сладости и расти своего котёнка.',
+      heroSub: 'Серый кот мчится по кондитерской вселенной. Перепрыгивай пропасти, собирай сладости и расти своего котёнка.',
       play: 'Играть 🍰',
       best: 'Рекорд',
       controlsTitle: 'Управление',
@@ -17,11 +17,11 @@ const I18N = {
       controlPauseKeys: 'P / Esc',
       tipCollect: '🍬 Сладости — валюта для прокачки и новых котят',
       tipUpgrade: '🚀 Прокачка: скорость, магнит и множитель сладостей',
-      tipPets: '🐱 Заводи котят с именами и меняй им скины',
+      tipPets: '🐱 Заводи котят: у каждого своя редкость, талант и окрас',
       tipCupcake: '🍰 Кексик даёт ×2 сладостей на 15 секунд',
-      tipFurniture: '🪑 Стул — препятствие: перепрыгни или запрыгни сверху. Со стула рядом со столом можно прыгнуть на стол и забрать вазу со сладостями!',
+      tipFurniture: '🪑 Стул — препятствие: перепрыгни или запрыгни сверху. Под столом можно пробежать, а со стула рядом со столом — прыгнуть на стол и забрать вазу со сладостями!',
       tipPouf: '🛋️ Пуфик подбрасывает котика вверх — «буп!», а банановая кожура заставляет скользить',
-      tipCloud: '☁️ Если промахнуться, котик мягко упадёт в сахарную вату и вернётся на платформу',
+      tipCloud: '☁️ Упал с платформы — минус лапка, но котик отдохнёт в облаках сахарной ваты и вернётся',
       levelLabel: 'Уровень котёнка',
       stageLabel: 'Стадия',
       xpShort: '{cur} / {need} опыта'
@@ -29,7 +29,8 @@ const I18N = {
     stages: { baby: 'Котёнок', teen: 'Подросток', adult: 'Взрослый кот', legend: 'Кот-легенда' },
     up: {
       title: 'Прокачка котёнка',
-      sub: 'Сладости из забегов превращаются в скорость, магнит и множитель сладостей. Прыжок всегда одинаковый — его не нужно качать!',
+      sub: 'Сладости превращаются в скорость, магнит, множитель сладостей и удачу. Прокачка у каждого котёнка своя, а прыжок всегда одинаковый!',
+      perCat: 'Прокачка этого котёнка',
       growth: 'Рост котёнка',
       xpToNext: '{cur} / {need} опыта до следующего уровня',
       maxLevel: 'Максимальный уровень!',
@@ -39,6 +40,9 @@ const I18N = {
       magnetDesc: 'Сладости притягиваются к лапкам с большего расстояния.',
       sweetName: 'Множитель сладостей',
       sweetDesc: 'Каждая сладость приносит чуть больше: +6% за уровень.',
+      luckName: 'Удача',
+      luckDesc: 'Есть шанс, что препятствие или падение не отнимут лапку: +4% за уровень.',
+      chance: '{v}%',
       now: 'Сейчас',
       next: 'После',
       levelShort: 'Ур. {n} / {max}',
@@ -51,9 +55,9 @@ const I18N = {
     stats: { speed: 'Скорость', jump: 'Прыжок', luck: 'Сладости' },
     pets: {
       title: 'Мои котята',
-      sub: 'Заводи новых котят за сладости и придумывай им имена. У каждого — свой талант, характер и скин.',
+      sub: 'Заводи котят за сладости: у каждого свой талант, редкость и окрас. Чем реже котёнок, тем сильнее бонус.',
       adoptTitle: 'Завести котёнка',
-      adoptDesc: 'Новый малыш получит случайный талант и окрас. Чем больше у тебя котов, тем выше цена.',
+      adoptDesc: 'Ты выбираешь имя и окрас, а талант и редкость выпадают случайно. Чем больше у тебя котов, тем выше цена.',
       adopt: 'Завести · {cost} 🍬',
       poor: 'Нужно ещё {n} 🍬',
       active: 'Бежит сейчас',
@@ -66,7 +70,10 @@ const I18N = {
       renameTitle: 'Новое имя',
       renameSub: 'Придумай коту новое имя (до 16 символов).',
       renameSave: 'Сохранить',
-      defaultCatName: 'Молоко'
+      defaultCatName: 'Молоко',
+      skinPick: 'Окрас котёнка',
+      rarityBonus: 'Бонус редкости: +{v}% к скорости и сладостям',
+      hp4: '4 лапки'
     },
     name: {
       errEmpty: 'Напиши имя — хотя бы 2 буквы',
@@ -84,19 +91,26 @@ const I18N = {
     },
     board: {
       title: 'Рейтинг',
-      sub: 'Топ-10 лучших игроков по дистанции забега. Пока рейтинг хранится на этом устройстве.',
-      empty: 'Пока пусто — сделай первый забег и попади в топ!',
+      sub: 'Общий рейтинг игроков: топ-10 по дистанции забега. Ник и рекорд привязаны к этому устройству.',
+      empty: 'Пока никто не поставил рекорд — стань первым!',
+      loading: 'Загружаем рейтинг…',
+      error: 'Не получилось загрузить рейтинг. Проверь интернет и попробуй ещё раз.',
+      retry: 'Обновить',
       best: 'Твой лучший результат',
       runs: 'Забегов',
+      players: 'Игроков в рейтинге: {n}',
+      offline: 'Показан последний загруженный рейтинг',
       changeNick: 'Сменить ник',
       you: 'Это ты',
-      noBest: 'Ещё нет забегов'
+      noBest: 'Ещё нет рекорда'
     },
     skins: {
       title: 'Гардероб котика',
-      sub: 'Скин для активного питомца: {pet}. Сменить питомца можно во вкладке «Питомцы».',
+      sub: 'Окрас активного котика: {pet}. Скин выбирается при заведении, а поменять его можно за 40 🍬.',
       apply: 'Надеть',
-      applied: 'Надето'
+      applied: 'Надето',
+      change: 'Сменить · {cost} 🍬',
+      poor: 'Нужно ещё {n} 🍬'
     },
     over: {
       title: 'Ой! Котик устал и присел отдохнуть 🙀',
@@ -116,7 +130,8 @@ const I18N = {
       menu: 'В меню'
     },
     common: { cancel: 'Отмена' },
-    fx: { slip: 'Ой, скользко!', x2: '×2!', boing: 'Буп!', cloud: 'Мягкая посадка!', bonus: 'Ваза со сладостями!' },
+    fx: { slip: 'Ой, скользко!', x2: '×2!', boing: 'Буп!', cloud: 'Мягкая посадка!', bonus: 'Ваза со сладостями!', luck: '🍀 Повезло!' },
+    rarity: { common: 'Обычный', uncommon: 'Необычный', rare: 'Редкий', epic: 'Эпический', legendary: 'Легендарный' },
     rotate: '📱 Поверни телефон горизонтально — так удобнее играть!',
     mShort: 'м',
     secShort: 'с',
@@ -130,7 +145,7 @@ const I18N = {
     tabs: { home: 'Play', upgrades: 'Upgrades', pets: 'Pets', skins: 'Skins', board: 'Rating' },
     home: {
       heroTitle: 'Run across the cakes!',
-      heroSub: 'A grey cat in glasses dashes through a pastry universe. Leap over gaps, collect sweets and raise your kitten.',
+      heroSub: 'A grey cat dashes through a pastry universe. Leap over gaps, collect sweets and raise your kitten.',
       play: 'Play 🍰',
       best: 'Best',
       controlsTitle: 'Controls',
@@ -140,11 +155,11 @@ const I18N = {
       controlPauseKeys: 'P / Esc',
       tipCollect: '🍬 Sweets are currency for upgrades and new kittens',
       tipUpgrade: '🚀 Upgrades: speed, magnet and sweet multiplier',
-      tipPets: '🐱 Adopt kittens with names and change their skins',
+      tipPets: '🐱 Adopt kittens: each has its own rarity, talent and coat',
       tipCupcake: '🍰 A cupcake gives ×2 sweets for 15 seconds',
-      tipFurniture: '🪑 A chair is an obstacle: jump over it or land on top. From a chair next to a table you can leap onto the table and grab the vase of sweets!',
+      tipFurniture: '🪑 A chair is an obstacle: jump over it or land on top. You can run under the table, and from a chair next to a table you can leap onto the table and grab the vase of sweets!',
       tipPouf: '🛋️ The pouf bounces the cat up — “boing!”, while a banana peel makes it slip',
-      tipCloud: '☁️ If you miss, the cat softly lands in cotton candy clouds and returns to a platform',
+      tipCloud: '☁️ Fall off a platform — one paw down, but the cat rests in cotton candy clouds and returns',
       levelLabel: 'Kitten level',
       stageLabel: 'Stage',
       xpShort: '{cur} / {need} XP'
@@ -152,7 +167,8 @@ const I18N = {
     stages: { baby: 'Kitten', teen: 'Teen', adult: 'Grown cat', legend: 'Legend cat' },
     up: {
       title: 'Kitten upgrades',
-      sub: 'Sweets from your runs turn into speed, magnet and a sweet multiplier. The jump never changes — no need to upgrade it!',
+      sub: 'Sweets turn into speed, magnet, a sweet multiplier and luck. Every kitten has its own upgrades, and the jump never changes!',
+      perCat: 'Upgrades of this kitten',
       growth: 'Kitten growth',
       xpToNext: '{cur} / {need} XP to the next level',
       maxLevel: 'Max level!',
@@ -162,6 +178,9 @@ const I18N = {
       magnetDesc: 'Sweets are pulled towards the paws from further away.',
       sweetName: 'Sweet multiplier',
       sweetDesc: 'Every sweet gives a bit more: +6% per level.',
+      luckName: 'Luck',
+      luckDesc: 'There is a chance an obstacle or a fall will not take a paw: +4% per level.',
+      chance: '{v}%',
       now: 'Now',
       next: 'Next',
       levelShort: 'Lv. {n} / {max}',
@@ -174,9 +193,9 @@ const I18N = {
     stats: { speed: 'Speed', jump: 'Jump', luck: 'Sweets' },
     pets: {
       title: 'My kittens',
-      sub: 'Adopt new kittens with sweets and give them names. Every kitten has its own talent, personality and skin.',
+      sub: 'Adopt kittens for sweets: each has its own talent, rarity and coat. The rarer the kitten, the bigger the bonus.',
       adoptTitle: 'Adopt a kitten',
-      adoptDesc: 'A new baby gets a random talent and coat colour. The more cats you have, the higher the price.',
+      adoptDesc: 'You pick the name and coat, while talent and rarity are rolled at random. The more cats you have, the higher the price.',
       adopt: 'Adopt · {cost} 🍬',
       poor: 'Need {n} more 🍬',
       active: 'Running now',
@@ -189,7 +208,10 @@ const I18N = {
       renameTitle: 'New name',
       renameSub: 'Pick a new name for your cat (up to 16 characters).',
       renameSave: 'Save',
-      defaultCatName: 'Milk'
+      defaultCatName: 'Milk',
+      skinPick: 'Kitten coat',
+      rarityBonus: 'Rarity bonus: +{v}% to speed and sweets',
+      hp4: '4 paws'
     },
     name: {
       errEmpty: 'Type a name — at least 2 letters',
@@ -207,19 +229,26 @@ const I18N = {
     },
     board: {
       title: 'Rating',
-      sub: 'Top 10 best players by run distance. For now the rating is stored on this device.',
-      empty: 'Empty for now — make your first run and get into the top!',
+      sub: 'Global player rating: top 10 by run distance. Your nickname and record are tied to this device.',
+      empty: 'Nobody has set a record yet — be the first!',
+      loading: 'Loading the rating…',
+      error: 'Could not load the rating. Check your connection and try again.',
+      retry: 'Refresh',
       best: 'Your best result',
       runs: 'Runs',
+      players: 'Players in the rating: {n}',
+      offline: 'Showing the last loaded rating',
       changeNick: 'Change nickname',
       you: 'That is you',
-      noBest: 'No runs yet'
+      noBest: 'No record yet'
     },
     skins: {
       title: 'Cat wardrobe',
-      sub: 'Skin for your active pet: {pet}. Switch pets in the “Pets” tab.',
+      sub: 'Coat of the active cat: {pet}. The skin is chosen at adoption, and changing it costs 40 🍬.',
       apply: 'Wear',
-      applied: 'Wearing'
+      applied: 'Wearing',
+      change: 'Change · {cost} 🍬',
+      poor: 'Need {n} more 🍬'
     },
     over: {
       title: 'Oops! The cat got tired and sat down to rest 🙀',
@@ -239,7 +268,8 @@ const I18N = {
       menu: 'Menu'
     },
     common: { cancel: 'Cancel' },
-    fx: { slip: 'Whoops, slippery!', x2: '×2!', boing: 'Boing!', cloud: 'Soft landing!', bonus: 'Vase of sweets!' },
+    fx: { slip: 'Whoops, slippery!', x2: '×2!', boing: 'Boing!', cloud: 'Soft landing!', bonus: 'Vase of sweets!', luck: '🍀 Lucky!' },
+    rarity: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' },
     rotate: '📱 Turn your phone sideways — it plays better!',
     mShort: 'm',
     secShort: 's',
@@ -253,7 +283,7 @@ const I18N = {
     tabs: { home: 'Jugar', upgrades: 'Mejoras', pets: 'Mascotas', skins: 'Aspectos', board: 'Ranking' },
     home: {
       heroTitle: '¡Corre por los pasteles!',
-      heroSub: 'Un gato gris con gafas corre por un universo de repostería. Salta los huecos, recoge dulces y cría a tu gatito.',
+      heroSub: 'Un gato gris corre por un universo de repostería. Salta los huecos, recoge dulces y cría a tu gatito.',
       play: 'Jugar 🍰',
       best: 'Récord',
       controlsTitle: 'Controles',
@@ -263,11 +293,11 @@ const I18N = {
       controlPauseKeys: 'P / Esc',
       tipCollect: '🍬 Los dulces son moneda para mejoras y nuevos gatitos',
       tipUpgrade: '🚀 Mejoras: velocidad, imán y multiplicador de dulces',
-      tipPets: '🐱 Adopta gatitos con nombre y cámbiales el aspecto',
+      tipPets: '🐱 Adopta gatitos: cada uno tiene su rareza, talento y pelaje',
       tipCupcake: '🍰 Un cupcake da ×2 dulces durante 15 segundos',
-      tipFurniture: '🪑 La silla es un obstáculo: salta por encima o cae encima. ¡Desde una silla junto a una mesa puedes saltar a la mesa y coger el jarrón de dulces!',
+      tipFurniture: '🪑 La silla es un obstáculo: salta por encima o cae encima. ¡Bajo la mesa se puede correr, y desde una silla junto a la mesa puedes saltar a la mesa y coger el jarrón de dulces!',
       tipPouf: '🛋️ El puf lanza al gato hacia arriba — «¡boing!», y la cáscara de plátano lo hace resbalar',
-      tipCloud: '☁️ Si fallas, el gato cae suavemente en nubes de algodón de azúcar y vuelve a una plataforma',
+      tipCloud: '☁️ Si caes de la plataforma pierdes una pata, pero el gato descansa en nubes de algodón de azúcar y vuelve',
       levelLabel: 'Nivel del gatito',
       stageLabel: 'Etapa',
       xpShort: '{cur} / {need} XP'
@@ -275,7 +305,8 @@ const I18N = {
     stages: { baby: 'Gatito', teen: 'Adolescente', adult: 'Gato adulto', legend: 'Gato leyenda' },
     up: {
       title: 'Mejoras del gatito',
-      sub: 'Los dulces de tus carreras se convierten en velocidad, imán y multiplicador de dulces. ¡El salto nunca cambia: no hace falta mejorarlo!',
+      sub: 'Los dulces se convierten en velocidad, imán, multiplicador de dulces y suerte. ¡Cada gatito tiene sus propias mejoras y el salto nunca cambia!',
+      perCat: 'Mejoras de este gatito',
       growth: 'Crecimiento del gatito',
       xpToNext: '{cur} / {need} XP para el siguiente nivel',
       maxLevel: '¡Nivel máximo!',
@@ -285,6 +316,9 @@ const I18N = {
       magnetDesc: 'Los dulces se acercan a las patas desde más lejos.',
       sweetName: 'Multiplicador de dulces',
       sweetDesc: 'Cada dulce da un poco más: +6 % por nivel.',
+      luckName: 'Suerte',
+      luckDesc: 'Hay probabilidad de que un obstáculo o una caída no quiten una pata: +4 % por nivel.',
+      chance: '{v} %',
       now: 'Ahora',
       next: 'Después',
       levelShort: 'Nv. {n} / {max}',
@@ -297,9 +331,9 @@ const I18N = {
     stats: { speed: 'Velocidad', jump: 'Salto', luck: 'Dulces' },
     pets: {
       title: 'Mis gatitos',
-      sub: 'Adopta gatitos nuevos con dulces y ponles nombre. Cada uno tiene su talento, carácter y aspecto.',
+      sub: 'Adopta gatitos con dulces: cada uno tiene su talento, rareza y pelaje. Cuanto más raro, mayor es el bonus.',
       adoptTitle: 'Adoptar un gatito',
-      adoptDesc: 'El nuevo bebé recibe un talento y un color de pelaje al azar. Cuantos más gatos tengas, mayor será el precio.',
+      adoptDesc: 'Tú eliges el nombre y el pelaje, y el talento y la rareza salen al azar. Cuantos más gatos tengas, mayor será el precio.',
       adopt: 'Adoptar · {cost} 🍬',
       poor: 'Faltan {n} 🍬',
       active: 'Corriendo ahora',
@@ -312,7 +346,10 @@ const I18N = {
       renameTitle: 'Nuevo nombre',
       renameSub: 'Elige un nombre nuevo para tu gato (hasta 16 caracteres).',
       renameSave: 'Guardar',
-      defaultCatName: 'Leche'
+      defaultCatName: 'Leche',
+      skinPick: 'Pelaje del gatito',
+      rarityBonus: 'Bonus de rareza: +{v}% a velocidad y dulces',
+      hp4: '4 patas'
     },
     name: {
       errEmpty: 'Escribe un nombre — al menos 2 letras',
@@ -330,19 +367,26 @@ const I18N = {
     },
     board: {
       title: 'Ranking',
-      sub: 'Top 10 de los mejores jugadores por distancia de carrera. Por ahora el ranking se guarda en este dispositivo.',
-      empty: 'Aún está vacío: ¡haz tu primera carrera y entra en el top!',
+      sub: 'Ranking global de jugadores: top 10 por distancia. El apodo y el récord están vinculados a este dispositivo.',
+      empty: '¡Todavía nadie ha puesto un récord: sé el primero!',
+      loading: 'Cargando el ranking…',
+      error: 'No se pudo cargar el ranking. Comprueba la conexión e inténtalo de nuevo.',
+      retry: 'Actualizar',
       best: 'Tu mejor resultado',
       runs: 'Carreras',
+      players: 'Jugadores en el ranking: {n}',
+      offline: 'Mostrando el último ranking cargado',
       changeNick: 'Cambiar apodo',
       you: 'Eres tú',
-      noBest: 'Aún no hay carreras'
+      noBest: 'Aún no hay récord'
     },
     skins: {
       title: 'Guardarropa gatuno',
-      sub: 'Aspecto para tu mascota activa: {pet}. Cambia de mascota en la pestaña «Mascotas».',
+      sub: 'Pelaje del gato activo: {pet}. El aspecto se elige al adoptar y cambiarlo cuesta 40 🍬.',
       apply: 'Poner',
-      applied: 'Puesto'
+      applied: 'Puesto',
+      change: 'Cambiar · {cost} 🍬',
+      poor: 'Faltan {n} 🍬'
     },
     over: {
       title: '¡Uy! El gato se cansó y se sentó a descansar 🙀',
@@ -362,7 +406,8 @@ const I18N = {
       menu: 'Menú'
     },
     common: { cancel: 'Cancelar' },
-    fx: { slip: '¡Uy, resbaladizo!', x2: '¡×2!', boing: '¡Boing!', cloud: '¡Aterrizaje suave!', bonus: '¡Jarrón de dulces!' },
+    fx: { slip: '¡Uy, resbaladizo!', x2: '¡×2!', boing: '¡Boing!', cloud: '¡Aterrizaje suave!', bonus: '¡Jarrón de dulces!', luck: '🍀 ¡Suerte!' },
+    rarity: { common: 'Común', uncommon: 'Poco común', rare: 'Raro', epic: 'Épico', legendary: 'Legendario' },
     rotate: '📱 Gira el teléfono en horizontal: ¡se juega mucho mejor!',
     mShort: 'm',
     secShort: 's',
@@ -375,7 +420,7 @@ const SKINS = {
   grey: {
     fur: '#8e97a8', furDark: '#737d92', stripe: '#5b6478', belly: '#e8ebf1', muzzle: '#f3f5f9',
     ear: '#f4a6b8', earOuter: '#8e97a8', eye: '#2e2545', nose: '#f28ba5', outline: '#3b2f4a',
-    whisker: 'rgba(255,255,255,.95)', glasses: true,
+    whisker: 'rgba(255,255,255,.95)', glasses: false,
     name: { ru: 'Серый полосатый', en: 'Grey Tabby', es: 'Atigrado gris' }
   },
   ginger: {
@@ -429,7 +474,7 @@ const SKINS = {
   lemon: {
     fur: '#ffe28c', furDark: '#f4c962', stripe: '#dbaa3e', belly: '#fffbea', muzzle: '#fffdf4',
     ear: '#ffb6c5', earOuter: '#ffe28c', eye: '#5a3a1a', nose: '#f28ba5', outline: '#4a3820',
-    whisker: 'rgba(255,255,255,.95)', glasses: true,
+    whisker: 'rgba(255,255,255,.95)', glasses: false,
     name: { ru: 'Лимончик', en: 'Sunny', es: 'Limoncito' }
   },
   mint: {
@@ -451,7 +496,7 @@ const SKIN_ORDER = ['grey', 'ginger', 'white', 'night', 'siamese', 'pink', 'tuxe
 /* Таланты котят: талант задаёт характеристики питомца */
 const CAT_TRAITS = [
   {
-    id: 'classic', weight: 0, rating: { speed: 3, jump: 3, luck: 3 }, base: { speed: 1.00, jump: 1.00, luck: 1.00 },
+    id: 'classic', weight: 20, rating: { speed: 3, jump: 3, luck: 3 }, base: { speed: 1.00, jump: 1.00, luck: 1.00 },
     name: { ru: 'Спокойный', en: 'Easygoing', es: 'Tranquilo' },
     desc: {
       ru: 'Надёжный полосатый кот без слабостей: ровные скорость, прыжок и удача.',
@@ -460,7 +505,7 @@ const CAT_TRAITS = [
     }
   },
   {
-    id: 'racer', weight: 25, rating: { speed: 5, jump: 2, luck: 3 }, base: { speed: 1.10, jump: 0.97, luck: 1.00 },
+    id: 'racer', weight: 22, rating: { speed: 5, jump: 2, luck: 3 }, base: { speed: 1.10, jump: 0.97, luck: 1.00 },
     name: { ru: 'Ветерок', en: 'Speedster', es: 'Correcaminos' },
     desc: {
       ru: 'Носится как ветер: +10% скорости, но прыгает чуть ниже.',
@@ -469,7 +514,7 @@ const CAT_TRAITS = [
     }
   },
   {
-    id: 'jumper', weight: 25, rating: { speed: 2, jump: 5, luck: 3 }, base: { speed: 0.97, jump: 1.12, luck: 1.00 },
+    id: 'jumper', weight: 20, rating: { speed: 2, jump: 5, luck: 3 }, base: { speed: 0.97, jump: 1.12, luck: 1.00 },
     name: { ru: 'Пружинка', en: 'Springer', es: 'Resortito' },
     desc: {
       ru: 'Прыгает выше всех: +12% к прыжку, зато бежит чуть медленнее.',
@@ -478,7 +523,7 @@ const CAT_TRAITS = [
     }
   },
   {
-    id: 'lucky', weight: 20, rating: { speed: 3, jump: 3, luck: 5 }, base: { speed: 1.00, jump: 1.00, luck: 1.25 },
+    id: 'lucky', weight: 16, rating: { speed: 3, jump: 3, luck: 5 }, base: { speed: 1.00, jump: 1.00, luck: 1.25 },
     name: { ru: 'Счастливчик', en: 'Lucky Paws', es: 'Patas de Suerte' },
     desc: {
       ru: 'Сладости сами липнут к лапкам: +25% сладостей.',
@@ -487,7 +532,7 @@ const CAT_TRAITS = [
     }
   },
   {
-    id: 'allround', weight: 15, rating: { speed: 4, jump: 4, luck: 4 }, base: { speed: 1.05, jump: 1.05, luck: 1.08 },
+    id: 'allround', weight: 10, rating: { speed: 4, jump: 4, luck: 4 }, base: { speed: 1.05, jump: 1.05, luck: 1.08 },
     name: { ru: 'Звёздочка', en: 'Little Star', es: 'Estrellita' },
     desc: {
       ru: 'Редкий талант: скорость, прыжок и удача чуть выше обычного.',
@@ -496,7 +541,7 @@ const CAT_TRAITS = [
     }
   },
   {
-    id: 'sweet', weight: 15, rating: { speed: 3, jump: 4, luck: 4 }, base: { speed: 1.01, jump: 1.07, luck: 1.12 },
+    id: 'sweet', weight: 12, rating: { speed: 3, jump: 4, luck: 4 }, base: { speed: 1.01, jump: 1.07, luck: 1.12 },
     name: { ru: 'Лакомка', en: 'Sweet Tooth', es: 'Goloso' },
     desc: {
       ru: 'Любит сладкое: +7% к прыжку и +12% сладостей.',
@@ -505,6 +550,16 @@ const CAT_TRAITS = [
     }
   }
 ];
+
+const RARITIES = [
+  { id: 'common', weight: 45, mult: 1.00, hp: 3, color: '#8b95a8' },
+  { id: 'uncommon', weight: 28, mult: 1.06, hp: 3, color: '#3aa981' },
+  { id: 'rare', weight: 17, mult: 1.12, hp: 3, color: '#3d8bd9' },
+  { id: 'epic', weight: 8, mult: 1.18, hp: 3, color: '#8f6ae6' },
+  { id: 'legendary', weight: 2, mult: 1.25, hp: 4, color: '#e09a1c' }
+];
+const RARITY_BY_ID = {};
+RARITIES.forEach(r => { RARITY_BY_ID[r.id] = r; });
 
 /* Имена, которые игра предлагает по умолчанию */
 const CAT_NAMES = {
@@ -549,5 +604,6 @@ const STAGES = [
 const UPGRADES = [
   { id: 'speed', icon: '👟', max: 10, base: 18, step: 14 },
   { id: 'sweet', icon: '🍬', max: 10, base: 18, step: 14 },
-  { id: 'magnet', icon: '🧲', max: 5, base: 20, step: 15 }
+  { id: 'magnet', icon: '🧲', max: 5, base: 20, step: 15 },
+  { id: 'luck', icon: '🍀', max: 5, base: 20, step: 15 }
 ];

@@ -28,19 +28,26 @@ const POUF_BOUNCE_V = 840;
 const POUF_AIR_K = 0.30;
 const TABLE_W = 116, TABLE_H = 180;
 const CHAIR_W = 56, CHAIR_SEAT = 60;
-const POUF_W = 64, POUF_H = 34;
+const POUF_W = 80, POUF_H = 34;
 const CUP_W = 36, CUP_H = 40;
 const PEEL_W = 54, PEEL_H = 18;
-const CLOUD_Y = 505;
-const RESCUE_FALL = 0.26;
-const RESCUE_REST = 1.15;
-const RESCUE_LIFT = 0.55;
-const VASE_SWEETS = 15;
+/* Облака сахарной ваты — невидимое поле далеко под картой; камера спускается туда при падении */
+const CLOUD_FIELD_Y = 840;
+const CLOUD_Y = CLOUD_FIELD_Y - 16;
+const CLOUD_CAM_Y = 360;
+const RESCUE_FALL = 0.42;
+const RESCUE_REST = 1.4;
+const RESCUE_LIFT = 0.62;
+const VASE_SWEETS = 60;
+const SKIN_CHANGE_COST = 40;
+const BIOME_LEN = 360;
+const BIOME_BLEND = 45;
 
 /* ---------------- ПРОФИЛЬ ---------------- */
 const LS_KEY = 'cat-cakes-runner-v1';
-const PROFILE_V = 3;
+const PROFILE_V = 4;
 const CAT_NAME_MAX = 16;
+const LB_BASE = 'https://textdb.dev/api/data/b2a4ba88-9f9a-4273-b252-72f70618a4f7';
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -139,45 +146,57 @@ function traitOf(cat) {
   const tr = cat && CAT_TRAITS.find(x => x.id === cat.trait);
   return tr || CAT_TRAITS[0];
 }
+function rarityOf(cat) {
+  return (cat && RARITY_BY_ID[cat.rarity]) || RARITY_BY_ID.common;
+}
+function rarityName(r) { return t('rarity.' + r.id); }
+function rollRarity() {
+  const total = RARITIES.reduce((s, r) => s + r.weight, 0);
+  let x = Math.random() * total;
+  for (const r of RARITIES) { x -= r.weight; if (x <= 0) return r.id; }
+  return 'common';
+}
+function makeUpgrades(src) {
+  const out = {};
+  const raw = (src && typeof src === 'object') ? src : {};
+  for (const u of UPGRADES) out[u.id] = clamp(Math.floor(Number(raw[u.id]) || 0), 0, u.max);
+  if (raw.sweet == null && raw.jump != null) {
+    const sd = UPGRADES.find(u => u.id === 'sweet');
+    out.sweet = clamp(Math.floor(Number(raw.jump) || 0), 0, sd ? sd.max : 10);
+  }
+  return out;
+}
 function defaultCatName(lang) {
   return (I18N[lang] && I18N[lang].pets && I18N[lang].pets.defaultCatName) || I18N.ru.pets.defaultCatName;
 }
 function makeCat(o, lang) {
   const tr = CAT_TRAITS.some(x => x.id === o.trait) ? o.trait : 'classic';
   const cleaned = cleanCatName(o.name);
+  const rar = RARITY_BY_ID[o.rarity] ? o.rarity : 'common';
   return {
     id: String(o.id || 'cat'),
     name: (cleaned && !nameProblem(cleaned)) ? cleaned : randomCatName(lang),
     skin: SKINS[o.skin] ? o.skin : 'grey',
-    trait: tr
+    trait: tr,
+    rarity: rar,
+    upgrades: makeUpgrades(o.upgrades)
   };
 }
-function sanitizeBoard(arr) {
-  const out = [];
-  if (!Array.isArray(arr)) return out;
-  for (const e of arr) {
-    if (!e || typeof e !== 'object') continue;
-    const n = cleanCatName(e.n);
-    const d = Math.floor(Number(e.d));
-    if (nameProblem(n) || !isFinite(d) || d <= 0) continue;
-    out.push({ n, d: Math.min(999999, d), t: Number(e.t) || 0 });
-  }
-  out.sort((a, b) => b.d - a.d || a.t - b.t);
-  return out.slice(0, 60);
+function makePid() {
+  return 'p-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 }
 function makeDefaultProfile() {
   return {
     v: PROFILE_V,
     lang: 'ru',
     nick: '',
+    pid: makePid(),
     sweets: 15,
-    cats: [makeCat({ id: 'milk', name: defaultCatName('ru'), skin: 'grey', trait: 'classic' }, 'ru')],
+    cats: [makeCat({ id: 'milk', name: defaultCatName('ru'), skin: 'grey', trait: 'classic', rarity: 'common' }, 'ru')],
     activeCat: 'milk',
-    upgrades: { speed: 0, sweet: 0, magnet: 0 },
     xp: 0,
     best: 0,
     bestSweets: 0,
-    board: [],
     sound: true
   };
 }
@@ -195,16 +214,10 @@ function loadProfile() {
   p.bestSweets = Math.max(0, Number(saved.bestSweets) || 0);
   p.sound = saved.sound !== false;
   p.nick = (typeof saved.nick === 'string' && !nameProblem(saved.nick)) ? cleanCatName(saved.nick) : '';
-  p.board = sanitizeBoard(saved.board);
+  p.pid = (typeof saved.pid === 'string' && /^p-[a-z0-9-]{6,48}$/.test(saved.pid)) ? saved.pid : makePid();
 
-  // Прокачка: скорость, множитель сладостей, магнит. Старые уровни прыжка переносим в сладости.
-  const rawUp = (saved.upgrades && typeof saved.upgrades === 'object') ? saved.upgrades : {};
-  p.upgrades = { speed: 0, sweet: 0, magnet: 0 };
-  for (const u of UPGRADES) p.upgrades[u.id] = clamp(Math.floor(Number(rawUp[u.id]) || 0), 0, u.max);
-  if (rawUp.sweet == null && rawUp.jump != null) {
-    const sweetDef = UPGRADES.find(u => u.id === 'sweet');
-    p.upgrades.sweet = clamp(Math.floor(Number(rawUp.jump) || 0), 0, sweetDef ? sweetDef.max : 10);
-  }
+  // Общая прокачка из старых версий (v2/v3) — при переносе отдаём активному котёнку
+  const legacyUp = makeUpgrades(saved.upgrades);
 
   // Котята: новый формат (v2+) или перенос из старой версии со списком питомцев
   let cats = [];
@@ -215,7 +228,7 @@ function loadProfile() {
       let id = typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : 'cat' + i + '-' + Math.random().toString(36).slice(2, 6);
       if (used[id]) id = id + '-' + i;
       used[id] = true;
-      cats.push(makeCat({ id, name: c.name, skin: c.skin, trait: c.trait }, p.lang));
+      cats.push(makeCat({ id, name: c.name, skin: c.skin, trait: c.trait, rarity: c.rarity || 'common', upgrades: c.upgrades }, p.lang));
     });
   } else if (saved.pets && typeof saved.pets === 'object') {
     const traitMap = { milk: 'classic', pudding: 'racer', eclair: 'jumper', marmalade: 'lucky', nochka: 'allround' };
@@ -226,14 +239,21 @@ function loadProfile() {
         id: lp.id,
         name: locFor(lp.name, p.lang),
         skin: (s && s.skin) || lp.defaultSkin,
-        trait: traitMap[lp.id] || 'classic'
+        trait: traitMap[lp.id] || 'classic',
+        rarity: 'common'
       }, p.lang));
     });
   }
-  if (!cats.length) cats = [makeCat({ id: 'milk', name: defaultCatName(p.lang), skin: 'grey', trait: 'classic' }, p.lang)];
+  if (!cats.length) cats = [makeCat({ id: 'milk', name: defaultCatName(p.lang), skin: 'grey', trait: 'classic', rarity: 'common' }, p.lang)];
   p.cats = cats;
   const wantActive = saved.activeCat || saved.activePet;
   p.activeCat = cats.some(c => c.id === wantActive) ? wantActive : cats[0].id;
+
+  // Миграция v3 → v4: старая общая прокачка достаётся активному котёнку
+  if (!(saved.v >= 4)) {
+    const act = p.cats.find(c => c.id === p.activeCat) || p.cats[0];
+    if (act) act.upgrades = legacyUp;
+  }
   return p;
 }
 
@@ -242,21 +262,102 @@ function saveProfile() {
   profile.v = PROFILE_V;
   try { localStorage.setItem(LS_KEY, JSON.stringify(profile)); } catch (e) { /* ignore */ }
 }
-/* Записать результат забега в локальный рейтинг */
-function recordScore() {
-  if (!profile.nick || game.dist <= 0) return;
-  profile.board.push({ n: profile.nick, d: game.dist, t: Date.now() });
-  profile.board.sort((a, b) => b.d - a.d || a.t - b.t);
-  profile.board = profile.board.slice(0, 60);
-}
-/* Лучший результат каждого ника, топ-N */
-function bestByPlayer(n) {
-  const map = new Map();
-  for (const e of (profile.board || [])) {
-    const prev = map.get(e.n);
-    if (!prev || e.d > prev.d) map.set(e.n, e);
+
+/* ---------------- ГЛОБАЛЬНЫЙ РЕЙТИНГ ---------------- */
+const LB_TIMEOUT = 9000;
+const rating = { status: 'idle', list: [], error: false, fetchedAt: 0 };
+
+function sanitizeScores(arr) {
+  const out = [];
+  if (!Array.isArray(arr)) return out;
+  const seen = new Set();
+  for (const e of arr) {
+    if (!e || typeof e !== 'object') continue;
+    const n = (typeof e.n === 'string') ? e.n.normalize('NFC').trim() : '';
+    const d = Math.floor(Number(e.d));
+    if (!n || nameProblem(n) || !isFinite(d) || d <= 0) continue;
+    const pid = (typeof e.p === 'string' && e.p) ? e.p.slice(0, 48) : ('anon-' + n);
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    out.push({ p: pid, n: n.slice(0, CAT_NAME_MAX), d: Math.min(999999, d), t: Number(e.t) || 0 });
   }
-  return Array.from(map.values()).sort((a, b) => b.d - a.d || a.t - b.t).slice(0, n || 10);
+  out.sort((a, b) => b.d - a.d || a.t - b.t);
+  return out.slice(0, 200);
+}
+/* Добавить/улучшить свою запись и отсортировать */
+function mergeOwnScore(list, entry) {
+  const arr = (list || []).filter(e => e.p !== entry.p);
+  arr.push(entry);
+  arr.sort((a, b) => b.d - a.d || a.t - b.t);
+  return arr.slice(0, 200);
+}
+function myBoardEntry() {
+  if (!profile.nick || profile.best <= 0) return null;
+  return { p: profile.pid, n: profile.nick, d: profile.best, t: Date.now() };
+}
+function lbFetch() {
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, LB_TIMEOUT) : null;
+  return fetch(LB_BASE + '?t=' + Date.now(), { cache: 'reload', signal: ctrl ? ctrl.signal : undefined })
+    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+    .then(txt => {
+      // пустой документ (ещё никто не играл) — это просто пустой рейтинг
+      if (!txt || !txt.trim()) return [];
+      let data = null;
+      try { data = JSON.parse(txt); } catch (e) { return []; }
+      return sanitizeScores(data && data.scores);
+    })
+    .finally(() => { if (timer) clearTimeout(timer); });
+}
+function boardRefreshUI() {
+  if (currentTab === 'board' && game.state === 'menu') renderMenu(true);
+}
+/* Загрузить рейтинг с сервера; при ошибке оставляем то, что уже есть */
+function loadBoard() {
+  if (rating.status === 'loading') return;
+  rating.status = 'loading';
+  boardRefreshUI();
+  lbFetch().then(list => {
+    rating.status = 'ok';
+    rating.error = false;
+    rating.fetchedAt = Date.now();
+    const own = myBoardEntry();
+    rating.list = own ? mergeOwnScore(list, own) : list;
+    boardRefreshUI();
+  }).catch(() => {
+    rating.status = 'error';
+    rating.error = true;
+    boardRefreshUI();
+  });
+}
+/* Отправить свой рекорд (read-modify-write). Ошибки не критичны: попробуем ещё раз позже */
+let scoreSending = false, scoreAgain = false;
+function submitScore() {
+  const entry = myBoardEntry();
+  if (!entry) return;
+  if (rating.status === 'ok') rating.list = mergeOwnScore(rating.list, entry);
+  if (scoreSending) { scoreAgain = true; return; }
+  scoreSending = true;
+  lbFetch().then(list => {
+    const fresh = mergeOwnScore(list, entry);
+    return fetch(LB_BASE, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ v: 1, scores: fresh })
+    }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return fresh; });
+  }).then(fresh => {
+    rating.status = 'ok';
+    rating.error = false;
+    rating.fetchedAt = Date.now();
+    const own = myBoardEntry();
+    rating.list = own ? mergeOwnScore(sanitizeScores(fresh), own) : sanitizeScores(fresh);
+    boardRefreshUI();
+  }).catch(() => {
+    if (rating.status === 'idle') rating.error = true;
+  }).finally(() => {
+    scoreSending = false;
+    if (scoreAgain) { scoreAgain = false; submitScore(); }
+  });
 }
 
 /* ---------------- ПЕРЕВОДЫ ---------------- */
@@ -303,25 +404,28 @@ function rollTrait() {
 function effectiveStats(upOverrides) {
   const cat = getActiveCat();
   const tr = traitOf(cat);
-  const up = upOverrides || profile.upgrades;
-  const speedMul = tr.base.speed * (1 + (Number(up.speed) || 0) * 0.042);
-  // Прыжок от прокачки не зависит — только талант котёнка
+  const rar = rarityOf(cat);
+  const up = upOverrides || (cat && cat.upgrades) || {};
+  const speedMul = tr.base.speed * rar.mult * (1 + (Number(up.speed) || 0) * 0.042);
+  // Прыжок от прокачки и редкости не зависит — только талант котёнка
   const jumpMul = tr.base.jump;
-  const sweetMul = 1 + (Number(up.sweet) || 0) * 0.06;
+  const sweetMul = (1 + (Number(up.sweet) || 0) * 0.06) * rar.mult;
   const speed = BASE_SPEED * speedMul;
   const jumpV = BASE_JUMP * jumpMul;
   const airTime = 2 * jumpV / GRAV;
   const reachPx = speed * airTime;
   const magnet = 30 + (Number(up.magnet) || 0) * 11;
   const luck = tr.base.luck * sweetMul;
+  const luckSave = clamp((Number(up.luck) || 0) * 0.04, 0, 0.5);
   const lvl = levelInfo(profile.xp);
   return {
-    cat, trait: tr, level: lvl.level, speedMul, jumpMul, sweetMul, speed, jumpV,
+    cat, trait: tr, rarity: rar, level: lvl.level, speedMul, jumpMul, sweetMul, speed, jumpV,
     reachM: reachPx / PX_PER_M,
     kmh: speed / PX_PER_M * 3.6,
     magnet,
     magnetM: magnet / PX_PER_M,
-    luck
+    luck, luckSave,
+    maxLives: rar.hp
   };
 }
 
@@ -404,195 +508,195 @@ function drawCat(c, cx, footY, scale, skin, o) {
   const t = o.t || 0, phase = o.phase || 0;
   const run = !!o.running, air = !!o.airborne;
   const ole = skin.outline || '#3b2f4a';
-
+  const hx = 10;
+  const hy = -46 + (run ? Math.sin(phase * 2) * 1.1 : 0);
   c.save();
   c.translate(cx, footY);
   if (o.rot) c.rotate(o.rot);
   c.scale(scale * (o.squashX || 1), scale * (o.squashY || 1));
   c.lineJoin = 'round';
   c.lineCap = 'round';
-
   function outline(w) { c.strokeStyle = ole; c.lineWidth = w; c.stroke(); }
 
-  // тень
+  // мягкая тень под лапками
   if (o.shadow !== false) {
     c.save();
-    c.globalAlpha = air ? 0.08 : 0.15;
+    c.globalAlpha = air ? 0.07 : 0.14;
     c.fillStyle = '#3b2a45';
     c.beginPath();
-    c.ellipse(0, 3, 24, 6.5, 0, 0, 6.283);
+    c.ellipse(0, 3, 23, 6, 0, 0, 6.283);
     c.fill();
     c.restore();
   }
 
-  // хвост
-  const wag = Math.sin(run ? phase * 0.9 : t * 2.1);
-  let c1x, c1y, c2x, c2y, tx, ty;
-  if (air) {
-    c1x = -30; c1y = -22; c2x = -42; c2y = -34; tx = -46; ty = -46;
-  } else if (run) {
-    c1x = -30; c1y = -26; c2x = -40; c2y = -30; tx = -46; ty = -35 + wag * 5;
-  } else {
-    c1x = -30; c1y = -22; c2x = -42; c2y = -34; tx = -38 + wag * 4; ty = -54;
-  }
+  // хвост — пушистый и живой
+  const wag = Math.sin(run ? phase * 0.9 : t * 2.2);
+  let tx, ty, c2x, c2y, tcy;
+  if (air) { tx = -44 - wag * 2; ty = -40 + wag * 4; c2x = -38; c2y = -32; tcy = -28; }
+  else if (run) { tx = -46 - wag * 3; ty = -36 + wag * 7; c2x = -38; c2y = -30; tcy = -27; }
+  else { tx = -40 + wag * 5; ty = -56 + wag * 2; c2x = -38; c2y = -42; tcy = -28; }
   c.beginPath();
   c.moveTo(-15, -26);
-  c.bezierCurveTo(c1x, c1y, c2x, c2y, tx, ty);
-  c.strokeStyle = ole; c.lineWidth = 11.5; c.stroke();
-  c.strokeStyle = skin.fur; c.lineWidth = 7; c.stroke();
-
-  // лапы
-  function pawPos(hipX, off, isBack) {
-    if (air) return isBack ? [hipX - (isBack ? 14 : 5), -1 - (isBack ? 7 : 3)] : [hipX + (isBack ? 4 : 11), -1 - (isBack ? 4 : 10)];
-    if (!run) return [hipX, -1.5];
-    const sw = Math.sin(phase + off) * 8;
-    const lift = Math.max(0, Math.cos(phase + off)) * 6;
-    return [hipX + sw, -1.5 - lift];
-  }
-  function leg(hipX, hipY, paw, col) {
-    c.beginPath();
-    c.moveTo(hipX, hipY);
-    c.lineTo(paw[0], paw[1]);
-    c.strokeStyle = ole; c.lineWidth = 9.2; c.stroke();
-    c.strokeStyle = col; c.lineWidth = 5.2; c.stroke();
-    c.beginPath();
-    c.ellipse(paw[0] + 1.2, paw[1] + 0.4, 4.4, 3.3, 0, 0, 6.283);
-    c.fillStyle = skin.belly; c.fill();
-    c.strokeStyle = ole; c.lineWidth = 1.7; c.stroke();
-  }
-
-  // задние лапы (дальние)
-  leg(-9, -18, pawPos(-9, 0, true), skin.furDark);
-  leg(-1, -18, pawPos(-1, Math.PI, true), skin.furDark);
-
-  // туловище
-  c.save();
-  c.translate(-2, -25);
-  c.rotate(-0.08);
-  c.beginPath();
-  c.ellipse(0, 0, 21, 15, 0, 0, 6.283);
+  c.bezierCurveTo(-28, tcy, c2x, c2y, tx, ty);
+  c.strokeStyle = ole; c.lineWidth = 12.5; c.stroke();
+  c.strokeStyle = skin.fur; c.lineWidth = 8; c.stroke();
+  c.beginPath(); c.arc(tx, ty, 4.2, 0, 6.283);
   c.fillStyle = skin.fur; c.fill();
-  outline(2.4);
-  c.restore();
+  c.strokeStyle = ole; c.lineWidth = 2; c.stroke();
 
-  // животик
+  // лапки: короткие, под тельцем
+  function paw(hipX, off, isBack, col) {
+    let px = hipX, py = -1.7;
+    if (air) { px = hipX + (isBack ? -5 : 5); py = isBack ? -6 : -8; }
+    else if (run) {
+      const s = Math.sin(phase + off);
+      px = hipX + s * 6;
+      py = -1.7 - Math.max(0, Math.cos(phase + off)) * (isBack ? 3.5 : 5.5);
+    }
+    c.beginPath();
+    c.moveTo(hipX, -17);
+    c.quadraticCurveTo(hipX + (px - hipX) * 0.35, -9, px, py);
+    c.strokeStyle = ole; c.lineWidth = 9.4; c.stroke();
+    c.strokeStyle = col; c.lineWidth = 5.6; c.stroke();
+    c.beginPath();
+    c.ellipse(px + 1.2, py + 0.3, 4.6, 3.4, 0, 0, 6.283);
+    c.fillStyle = skin.belly; c.fill();
+    c.strokeStyle = ole; c.lineWidth = 1.8; c.stroke();
+  }
+  // дальние лапки
+  paw(-12, 0, true, skin.furDark);
+  paw(-4, Math.PI, true, skin.furDark);
+
+  // тельце
+  c.save();
+  c.translate(-3, -26 + (run ? -Math.abs(Math.sin(phase)) * 1.2 : 0));
   c.beginPath();
-  c.ellipse(-3, -20, 13.5, 9.5, -0.08, 0, 6.283);
-  c.fillStyle = skin.belly; c.fill();
+  c.ellipse(0, 0, 21, 14.5, 0, 0, 6.283);
+  c.fillStyle = skin.fur; c.fill();
+  outline(2.5);
+  c.restore();
 
   // полосочки на спинке
   if (!skin.mask) {
-    c.strokeStyle = skin.stripe; c.lineWidth = 3.6;
-    c.beginPath(); c.moveTo(-16, -34); c.quadraticCurveTo(-15, -31, -13, -29);
-    c.moveTo(-10, -37); c.quadraticCurveTo(-9, -33, -8, -30);
-    c.moveTo(-3, -38); c.quadraticCurveTo(-2.5, -34, -2, -31);
+    c.strokeStyle = skin.stripe; c.lineWidth = 3.4;
+    c.beginPath();
+    c.moveTo(-17, -35); c.quadraticCurveTo(-16, -32, -14, -30);
+    c.moveTo(-11, -38); c.quadraticCurveTo(-10, -34, -9, -32);
+    c.moveTo(-4, -39); c.quadraticCurveTo(-3, -35, -3, -32);
     c.stroke();
   }
 
-  // передние лапы
-  leg(4, -19, pawPos(4, Math.PI, false), skin.fur);
-  leg(11, -19, pawPos(11, 0, false), skin.fur);
+  // животик
+  c.beginPath();
+  c.ellipse(-2, -19, 12.5, 8, 0, 0, 6.283);
+  c.fillStyle = skin.belly; c.fill();
 
-  // голова
-  const hx = 10, hy = -47;
+  // передние лапки
+  paw(4, Math.PI, false, skin.fur);
+  paw(11, 0, false, skin.fur);
+
+  // ушки
   const earOuter = skin.earOuter || skin.fur;
   function ear(pts, inPts) {
     c.beginPath();
     c.moveTo(pts[0][0], pts[0][1]);
-    c.lineTo(pts[1][0], pts[1][1]);
-    c.lineTo(pts[2][0], pts[2][1]);
+    c.quadraticCurveTo(pts[1][0], pts[1][1] - 2, pts[2][0], pts[2][1]);
     c.closePath();
-    c.fillStyle = earOuter; c.fill(); outline(2.4);
+    c.fillStyle = earOuter; c.fill(); outline(2.5);
     c.beginPath();
     c.moveTo(inPts[0][0], inPts[0][1]);
-    c.lineTo(inPts[1][0], inPts[1][1]);
-    c.lineTo(inPts[2][0], inPts[2][1]);
+    c.quadraticCurveTo(inPts[1][0], inPts[1][1], inPts[2][0], inPts[2][1]);
     c.closePath();
     c.fillStyle = skin.ear; c.fill();
   }
-  ear([[-5, -55], [-2, -71], [7, -60]], [[-2.5, -58], [-1.5, -66], [3.5, -60]]);
-  ear([[13, -60], [22, -71], [25, -55]], [[16.5, -60], [21, -66], [22.5, -57]]);
+  ear([[-5.5, hy - 9], [-3.5, hy - 27], [6.5, hy - 14]], [[-2.5, hy - 12], [-1.5, hy - 21], [3.5, hy - 15]]);
+  ear([[13.5, hy - 14], [23.5, hy - 27], [26.5, hy - 8]], [[16.5, hy - 14], [21.5, hy - 21], [23.5, hy - 11]]);
 
+  // голова
   c.beginPath();
-  c.arc(hx, hy, 17, 0, 6.283);
+  c.arc(hx, hy, 17.5, 0, 6.283);
   c.fillStyle = skin.fur; c.fill();
-  outline(2.4);
+  outline(2.5);
 
   // полосочки на лбу
-  c.strokeStyle = skin.stripe; c.lineWidth = 3.1;
-  c.beginPath();
-  c.moveTo(hx - 5, hy - 15); c.lineTo(hx - 4, hy - 9);
-  c.moveTo(hx, hy - 16); c.lineTo(hx, hy - 9);
-  c.moveTo(hx + 5, hy - 15); c.lineTo(hx + 4, hy - 9);
-  c.stroke();
-
-  // мордочка
-  c.beginPath();
-  c.ellipse(hx, hy + 6, 9, 7, 0, 0, 6.283);
-  c.fillStyle = skin.muzzle || skin.belly; c.fill();
-
-  // глазки
-  const blinking = o.blink || Math.sin(t * 1.8 + 1.2) > 0.972;
-  const eyes = [[hx - 6.5, hy - 2], [hx + 6.5, hy - 2]];
-  if (blinking) {
-    c.strokeStyle = ole; c.lineWidth = 1.8;
-    eyes.forEach(e => { c.beginPath(); c.moveTo(e[0] - 3, e[1]); c.lineTo(e[0] + 3, e[1]); c.stroke(); });
-  } else {
-    eyes.forEach(e => {
-      c.beginPath();
-      c.ellipse(e[0], e[1], 3.1, 4.3, 0, 0, 6.283);
-      c.fillStyle = skin.eye; c.fill();
-      c.beginPath();
-      c.arc(e[0] + 1.1, e[1] - 1.5, 1.35, 0, 6.283);
-      c.fillStyle = '#fff'; c.fill();
-    });
-  }
-
-  // очки
-  if (skin.glasses) {
-    c.fillStyle = 'rgba(255,255,255,.18)';
-    c.strokeStyle = ole; c.lineWidth = 2.6;
-    eyes.forEach(e => {
-      c.beginPath(); c.arc(e[0], e[1], 8.4, 0, 6.283); c.fill(); c.stroke();
-    });
+  if (!skin.mask) {
+    c.strokeStyle = skin.stripe; c.lineWidth = 3;
     c.beginPath();
-    c.moveTo(eyes[0][0] + 8.4, eyes[0][1]);
-    c.lineTo(eyes[1][0] - 8.4, eyes[1][1]);
-    c.moveTo(eyes[0][0] - 8.4, eyes[0][1] - 0.5);
-    c.lineTo(hx - 16.5, hy - 7);
+    c.moveTo(hx - 5, hy - 15.5); c.lineTo(hx - 4, hy - 10);
+    c.moveTo(hx, hy - 16.5); c.lineTo(hx, hy - 10);
+    c.moveTo(hx + 5, hy - 15.5); c.lineTo(hx + 4, hy - 10);
     c.stroke();
   }
 
-  // носик и ротик
+  // мордочка
   c.beginPath();
-  c.moveTo(hx - 2.6, hy + 3.4);
-  c.lineTo(hx + 2.6, hy + 3.4);
-  c.lineTo(hx, hy + 6.4);
+  c.ellipse(hx, hy + 6, 9.6, 7, 0, 0, 6.283);
+  c.fillStyle = skin.muzzle || skin.belly; c.fill();
+
+  // румянец
+  c.fillStyle = 'rgba(255,130,170,.28)';
+  c.beginPath(); c.ellipse(hx - 11.5, hy + 4.5, 3.4, 2.2, 0, 0, 6.283); c.fill();
+  c.beginPath(); c.ellipse(hx + 11.5, hy + 4.5, 3.4, 2.2, 0, 0, 6.283); c.fill();
+
+  // глазки — большие и блестящие
+  const sleeping = !!o.sleepy;
+  const blinking = !sleeping && (o.blink || Math.sin(t * 1.8 + 1.2) > 0.972);
+  const eyes = [[hx - 6.8, hy - 1.5], [hx + 6.8, hy - 1.5]];
+  if (sleeping || blinking) {
+    c.strokeStyle = ole; c.lineWidth = 2;
+    eyes.forEach(e => {
+      c.beginPath();
+      c.moveTo(e[0] - 3.2, e[1]);
+      c.quadraticCurveTo(e[0], e[1] + 2.4, e[0] + 3.2, e[1]);
+      c.stroke();
+    });
+  } else {
+    eyes.forEach(e => {
+      c.beginPath();
+      c.ellipse(e[0], e[1], 3.3, 4.6, 0, 0, 6.283);
+      c.fillStyle = skin.eye; c.fill();
+      c.beginPath();
+      c.arc(e[0] + 1.2, e[1] - 1.7, 1.5, 0, 6.283);
+      c.fillStyle = '#fff'; c.fill();
+      c.beginPath();
+      c.arc(e[0] - 1.1, e[1] + 1.7, 0.7, 0, 6.283);
+      c.fillStyle = 'rgba(255,255,255,.65)'; c.fill();
+    });
+  }
+
+  // носик и улыбка «ω»
+  c.beginPath();
+  c.moveTo(hx - 2.7, hy + 3.2);
+  c.quadraticCurveTo(hx, hy + 2.2, hx + 2.7, hy + 3.2);
+  c.quadraticCurveTo(hx + 1.8, hy + 6.2, hx, hy + 6.4);
+  c.quadraticCurveTo(hx - 1.8, hy + 6.2, hx - 2.7, hy + 3.2);
   c.closePath();
   c.fillStyle = skin.nose; c.fill();
   c.strokeStyle = ole; c.lineWidth = 1.3; c.stroke();
   c.beginPath();
-  c.moveTo(hx, hy + 6.5);
-  c.quadraticCurveTo(hx - 1, hy + 9.6, hx - 4.2, hy + 9);
-  c.moveTo(hx, hy + 6.5);
-  c.quadraticCurveTo(hx + 1, hy + 9.6, hx + 4.2, hy + 9);
-  c.strokeStyle = ole; c.lineWidth = 1.6; c.stroke();
+  c.moveTo(hx, hy + 6.3);
+  c.lineTo(hx, hy + 7.6);
+  c.moveTo(hx, hy + 7.6);
+  c.quadraticCurveTo(hx - 1.8, hy + 10.2, hx - 4.6, hy + 9);
+  c.moveTo(hx, hy + 7.6);
+  c.quadraticCurveTo(hx + 1.8, hy + 10.2, hx + 4.6, hy + 9);
+  c.strokeStyle = ole; c.lineWidth = 1.7; c.stroke();
 
   // усики
   c.strokeStyle = skin.whisker || 'rgba(255,255,255,.9)';
   c.lineWidth = 1.5;
   c.beginPath();
-  c.moveTo(hx - 7, hy + 5); c.lineTo(hx - 22, hy + 1);
-  c.moveTo(hx - 7, hy + 8); c.lineTo(hx - 21, hy + 10);
-  c.moveTo(hx + 7, hy + 5); c.lineTo(hx + 22, hy + 1);
-  c.moveTo(hx + 7, hy + 8); c.lineTo(hx + 21, hy + 10);
+  c.moveTo(hx - 8, hy + 5); c.quadraticCurveTo(hx - 15, hy + 2.5, hx - 22, hy + 1.5);
+  c.moveTo(hx - 8, hy + 8.5); c.quadraticCurveTo(hx - 15, hy + 9.5, hx - 21, hy + 10.5);
+  c.moveTo(hx + 8, hy + 5); c.quadraticCurveTo(hx + 15, hy + 2.5, hx + 22, hy + 1.5);
+  c.moveTo(hx + 8, hy + 8.5); c.quadraticCurveTo(hx + 15, hy + 9.5, hx + 21, hy + 10.5);
   c.stroke();
 
   // аксессуар роста
   const acc = o.accessory || 'none';
   if (acc === 'bow') {
     c.save();
-    c.translate(hx + 10, hy - 18);
+    c.translate(hx + 12, hy - 17);
     c.rotate(0.25);
     c.fillStyle = '#ff6f9d'; c.strokeStyle = ole; c.lineWidth = 2;
     c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -6); c.lineTo(-9, 6); c.closePath(); c.fill(); c.stroke();
@@ -627,12 +731,24 @@ function drawCat(c, cx, footY, scale, skin, o) {
     for (let i = 0; i < n; i++) {
       const a = t * 7 + i * 2.094;
       const px = hx + Math.cos(a) * 21;
-      const py = hy - 29 + Math.sin(a) * 5.5;
+      const py = hy - 32 + Math.sin(a) * 5.5;
       c.fillStyle = '#ffd166';
       starPath(c, px, py, 4.8, 2.3, 5);
       c.fill();
       c.strokeStyle = ole; c.lineWidth = 1.2; c.stroke();
     }
+  }
+
+  // сонные «z-z» в облаке
+  if (sleeping) {
+    c.save();
+    c.fillStyle = 'rgba(255,255,255,.9)';
+    c.font = '900 11px Nunito, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const zz = (t * 0.7) % 1;
+    c.globalAlpha = Math.max(0, 1 - zz);
+    c.fillText('z', hx + 24 + zz * 9, hy - 26 - zz * 16);
+    c.restore();
   }
 
   c.restore();
@@ -890,64 +1006,100 @@ function drawBanana(c, sx, baseY, w, time) {
   c.restore();
 }
 
-/* ---------------- РИСОВАНИЕ: ПУФИК-ТРАМПЛИН ---------------- */
+/* ---------------- РИСОВАНИЕ: ПУФИК-ЛЕЖАК (вид с пола на уровне котёнка) ---------------- */
 function drawPouf(c, sx, baseY, w, anim) {
   const ole = '#3b2a45';
   const cx = sx + w / 2;
-  c.save();
-  c.translate(cx, baseY);
   const bounce = clamp(anim || 0, 0, 0.28);
-  const sq = 1 - bounce * 0.65;
+  const sq = 1 - bounce * 0.5;
+  c.save();
+  c.translate(cx, baseY + 2);
   c.lineJoin = 'round'; c.lineCap = 'round';
-  // тень
+  // тень на полу
   c.fillStyle = 'rgba(59,42,69,.18)';
-  c.beginPath(); c.ellipse(0, 2, 32, 6, 0, 0, 6.283); c.fill();
-
-  // деревянные ножки
-  c.fillStyle = '#b9814f'; c.strokeStyle = ole; c.lineWidth = 2.2;
-  rr(c, -24, -7, 10, 7, 3); c.fill(); c.stroke();
-  rr(c, 14, -7, 10, 7, 3); c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(0, 1, 41, 6.5, 0, 0, 6.283); c.fill();
 
   c.save();
-  c.scale(1, sq);
-  // мягкое тело пуфика
-  rr(c, -28, -28, 56, 24, 10);
-  c.fillStyle = '#c9b6ff'; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2.6; c.stroke();
-  // стяжки-прострочка
-  c.strokeStyle = 'rgba(59,42,69,.32)'; c.lineWidth = 1.6;
-  for (const tx of [-13, 0, 13]) {
-    c.beginPath(); c.moveTo(tx, -24); c.lineTo(tx, -8); c.stroke();
+  c.scale(1 + bounce * 0.35, sq);
+
+  // кружевная оборка по нижнему краю (белые фестоны)
+  for (let i = 0; i <= 16; i++) {
+    const a = Math.PI * (0.06 + 0.88 * i / 16);
+    const x = Math.cos(a) * 36.5, y = -12 + Math.sin(a) * 14.5;
+    c.beginPath(); c.arc(x, y + 1.6, 3.6, 0, 6.283);
+    c.fillStyle = '#fffdf8'; c.fill();
+    c.strokeStyle = '#b9a78c'; c.lineWidth = 1.4; c.stroke();
   }
-  // верхняя подушка
-  c.beginPath(); c.ellipse(0, -28, 25, 8.5, 0, 0, 6.283);
-  c.fillStyle = '#e9e0ff'; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
-  c.beginPath(); c.arc(0, -28, 2.5, 0, 6.283);
-  c.fillStyle = '#8f7bff'; c.fill(); c.strokeStyle = ole; c.lineWidth = 1.5; c.stroke();
+  for (let i = 0; i <= 16; i++) {
+    const a = Math.PI * (0.06 + 0.88 * i / 16);
+    c.beginPath(); c.arc(Math.cos(a) * 36.5, -12 + Math.sin(a) * 14.5 + 1.6, 1.1, 0, 6.283);
+    c.fillStyle = '#d9c7ab'; c.fill();
+  }
 
-  // бортики-валики по бокам
-  rr(c, -35, -34, 14, 23, 7);
-  c.fillStyle = '#a992ff'; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
-  rr(c, 21, -34, 14, 23, 7);
-  c.fillStyle = '#a992ff'; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(-31, -30); c.lineTo(-31, -19); c.stroke();
-  c.beginPath(); c.moveTo(25, -30); c.lineTo(25, -19); c.stroke();
+  // мягкое тело-бочонок (нижняя часть)
+  c.beginPath();
+  c.ellipse(0, -13, 37, 15, 0, 0, 6.283);
+  c.fillStyle = '#dcc5a0'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.7; c.stroke();
+  // узор на боку: мелкие цветочки и точки
+  c.fillStyle = 'rgba(126,96,62,.55)';
+  [[-24, -10], [-12, -5], [12, -5], [24, -10]].forEach(q => {
+    c.beginPath(); c.arc(q[0], q[1], 1.5, 0, 6.283); c.fill();
+  });
+  c.strokeStyle = 'rgba(126,96,62,.5)'; c.lineWidth = 1.5;
+  [[-18, -8], [-6, -3], [6, -3], [18, -8]].forEach(q => {
+    c.beginPath(); c.arc(q[0], q[1], 2.2, 0, 6.283); c.stroke();
+  });
 
-  // звёздочка на передней стенке
-  starPath(c, 0, -15, 5.5, 2.4, 5);
+  // верхний бортик-валик (эллипс-кольцо)
+  c.beginPath();
+  c.ellipse(0, -24, 36, 13, 0, 0, 6.283);
+  c.fillStyle = '#efdfc2'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.7; c.stroke();
+  // блик на валике
+  c.strokeStyle = 'rgba(255,255,255,.72)'; c.lineWidth = 2.4;
+  c.beginPath(); c.ellipse(0, -24, 30, 9.5, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+  // стяжки-швы на валике
+  c.strokeStyle = 'rgba(126,96,62,.42)'; c.lineWidth = 1.8;
+  [Math.PI * 1.14, Math.PI * 1.5, Math.PI * 1.86, Math.PI * 0.14, Math.PI * 0.5, Math.PI * 0.86].forEach(ang => {
+    c.beginPath();
+    c.moveTo(Math.cos(ang) * 27, -24 + Math.sin(ang) * 9.5);
+    c.lineTo(Math.cos(ang) * 36, -24 + Math.sin(ang) * 13);
+    c.stroke();
+  });
+
+  // внутренняя подушечка
+  c.beginPath();
+  c.ellipse(0, -24, 27, 9.5, 0, 0, 6.283);
+  c.fillStyle = '#f7ecd6'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.2; c.stroke();
+  // узор подушечки: мелкие ромашки
+  c.fillStyle = '#c9ab7e';
+  [[-15, -25], [-6, -21], [4, -27], [13, -22], [18, -26], [-18, -31], [8, -32]].forEach(q => {
+    c.beginPath(); c.arc(q[0], q[1], 1.6, 0, 6.283); c.fill();
+  });
+  c.strokeStyle = 'rgba(201,171,126,.8)'; c.lineWidth = 1.3;
+  [[-9, -29], [0, -24], [11, -28], [-2, -18]].forEach(q => {
+    c.beginPath(); c.arc(q[0], q[1], 2.1, 0, 6.283); c.stroke();
+  });
+  // центральная ямка-пуговка
+  c.beginPath(); c.ellipse(0, -23, 4.2, 1.8, 0, 0, 6.283);
+  c.fillStyle = 'rgba(170,140,98,.45)'; c.fill();
+
+  // звёздочка на боку спереди
+  c.save();
+  c.translate(0, -8.5);
+  starPath(c, 0, 0, 5.2, 2.3, 5);
   c.fillStyle = '#ffe066'; c.fill();
   c.strokeStyle = ole; c.lineWidth = 1.5; c.stroke();
+  c.restore();
   c.restore();
 
   // искорки при отскоке
   if (bounce > 0.02) {
     c.globalAlpha = Math.min(1, bounce / 0.18);
     c.fillStyle = '#ffe066'; c.strokeStyle = ole; c.lineWidth = 1.4;
-    [[-38, -42], [38, -38], [26, -62]].forEach(q => {
+    [[-40, -42], [40, -36], [24, -64]].forEach(q => {
       starPath(c, q[0], q[1], 5.2, 2.4, 4); c.fill(); c.stroke();
     });
   }
@@ -1190,8 +1342,8 @@ const game = {
   speed: BASE_SPEED, jumpV: BASE_JUMP, magnet: 30, luck: 1, stage: STAGES[0],
   platforms: [], sweets: [], props: [], particles: [], texts: [],
   lastPlat: null, lastSafe: null,
-  dist: 0, runSweets: 0, lives: LIVES_MAX, invuln: 0, shake: 0, jumpBuffer: 0,
-  buffX2: 0, slip: 0, poufBoost: false, rescue: null,
+  dist: 0, runSweets: 0, lives: LIVES_MAX, maxLives: LIVES_MAX, invuln: 0, shake: 0, jumpBuffer: 0,
+  buffX2: 0, slip: 0, poufBoost: false, rescue: null, camY: 0,
   xpGain: 0, levelBefore: 1, runActive: false
 };
 
@@ -1267,8 +1419,13 @@ function addNextPlatform() {
   // Стол в паре со стулом — редкая широкая платформа-бонус
   const wantTable = d > 150 && Math.random() < 0.12 + 0.06 * diff;
   const pairInfo = tablePairInfo();
-  let width = rand(300 - 100 * diff, 370 - 100 * diff);
-  if (wantTable) width = 444 + pairInfo.gap + rand(0, 26);
+  // Платформы бывают короткими, средними и длинными
+  const wr = Math.random();
+  let width;
+  if (wr < 0.28) width = rand(215, 295);
+  else if (wr < 0.70) width = rand(305, 430);
+  else width = rand(470, 700 - 70 * diff);
+  if (wantTable) width = 452 + pairInfo.gap + rand(0, 40);
 
   let style = (Math.random() * ICINGS.length) | 0;
   if (style === prev.style) style = (style + 1 + ((Math.random() * (ICINGS.length - 1)) | 0)) % ICINGS.length;
@@ -1339,7 +1496,7 @@ function addNextPlatform() {
   }
 
   // сладости на платформе (не внутри мебели)
-  const count = width > 315 ? 3 : 2;
+  const count = width > 500 ? 4 : (width > 315 ? 3 : 2);
   const startX = x + rand(46, 72);
   const step = Math.min(52, Math.max(30, (width - 95) / Math.max(1, count - 1)));
   for (let i = 0; i < count; i++) {
@@ -1433,13 +1590,15 @@ function startRun() {
   const st = effectiveStats();
   closeNameModal();
   game.state = 'playing';
-  game.cameraX = 0;
+  game.cameraX = 0; game.camY = 0;
   game.platforms = []; game.sweets = []; game.props = []; game.particles = []; game.texts = [];
   game.speed = st.speed; game.jumpV = st.jumpV; game.magnet = st.magnet; game.luck = st.luck;
   game.stage = stageOf(st.level);
-  game.dist = 0; game.runSweets = 0; game.lives = LIVES_MAX; game.invuln = 0; game.shake = 0; game.jumpBuffer = 0;
+  game.maxLives = st.maxLives; game.lives = game.maxLives;
+  game.dist = 0; game.runSweets = 0; game.invuln = 0; game.shake = 0; game.jumpBuffer = 0;
   game.buffX2 = 0; game.slip = 0; game.poufBoost = false; game.rescue = null;
   game.xpGain = 0; game.levelBefore = st.level; game.runActive = true;
+  snow.cur = null; snow.nextAt = game.time + rand(7, 12);
 
   const first = makePlatform(-140, 620, START_PLAT_Y, { style: 0 });
   game.platforms.push(first);
@@ -1550,21 +1709,38 @@ function bounceOnPouf(c, p) {
   game.particles.push({ kind: 'star', x: c.x, y: c.y, vx: 0, vy: -50, g: 0, life: 0.35, max: 0.35, size: 7, color: '#ffe066', rot: 0, vr: 5 });
 }
 
-/* Урон только от препятствий (стул/стол); падения спасают облака */
+/* Удача: шанс не потерять лапку (4% за уровень прокачки удачи) */
+function luckSaved() {
+  const cat = getActiveCat();
+  const up = (cat && cat.upgrades) ? (Number(cat.upgrades.luck) || 0) : 0;
+  const chance = clamp(up * 0.04, 0, 0.5);
+  return chance > 0 && Math.random() < chance;
+}
+function savedByLuck() {
+  const c = game.cat;
+  addText(c.x, Math.max(60, c.y - 88), t('fx.luck'), '#2f9e5b');
+  addEmojiBurst(c.x, Math.max(80, c.y - 30), ['🍀', '✨'], 4);
+  sfxBuff();
+  game.invuln = Math.max(game.invuln, 1.2);
+  updateHud();
+}
+
+/* Урон от препятствий (стул/стол). Препятствие при этом сбивается (исчезает) */
 function hurt(reason) {
   if (game.state !== 'playing' || game.invuln > 0) return;
-  game.lives--;
-  game.shake = 0.34;
   const c = game.cat;
+  game.shake = 0.34;
   addSparkBurst(c.x, c.y - 24, '#ff7fa8', 10, 240);
   sfxCrash(); sfxHurt();
   if (reason === 'table') addEmojiBurst(c.x + 18, c.y - 48, ['🍽️', '💥', '😿'], 5);
   else addEmojiBurst(c.x, c.y - 48, ['🪑', '💥', '😿'], 5);
-  addText(c.x, c.y - 88, '−1 🐾', '#e0486f');
-  game.invuln = 2.0;
   game.jumpBuffer = 0;
   game.slip = 0;
   game.poufBoost = false;
+  if (luckSaved()) { savedByLuck(); return; }
+  game.lives--;
+  addText(c.x, c.y - 88, '−1 🐾', '#e0486f');
+  game.invuln = 2.0;
   updateHud();
   if (game.lives <= 0) endRun();
 }
@@ -1587,52 +1763,70 @@ function rescueLandingX(target) {
   if (nearest) x = Math.min(x, nearest.x - 58);
   return clamp(x, target.x + 24, target.x + Math.max(24, target.w - 40));
 }
+/* Котик упал: −1 лапка (если не спасла удача), падает в облака далеко под картой,
+   лежит там, отдыхает и возвращается на следующую платформу */
 function beginRescue() {
   if (game.rescue) return;
   const c = game.cat;
   const target = pickRescueTarget(c.x) || game.lastSafe || game.platforms[0];
-  game.rescue = {
-    phase: 'fall', t: 0, y0: c.y, x0: c.x,
-    target, targetX: rescueLandingX(target), rot: 0
-  };
   c.vy = 0; c.grounded = false; c.platform = null; c.prop = null; c.coyote = 0;
   game.jumpBuffer = 0; game.slip = 0; game.poufBoost = false;
+  game.shake = Math.max(game.shake, 0.18);
+  if (game.invuln <= 0) {
+    if (luckSaved()) {
+      savedByLuck();
+    } else {
+      game.lives--;
+      addText(clamp(c.x, game.cameraX + 60, game.cameraX + VIEW_W - 60), Math.min(c.y, VIEW_H - 40) - 30, '−1 🐾', '#e0486f');
+      updateHud();
+      if (game.lives <= 0) { endRun(); return; }
+      game.invuln = Math.max(game.invuln, 1.2);
+    }
+  }
+  game.rescue = {
+    phase: 'fall', t: 0, y0: Math.min(c.y, CLOUD_Y - 40), x0: c.x,
+    target, targetX: rescueLandingX(target), rot: 0
+  };
 }
 function updateRescue(dt) {
   const c = game.cat, r = game.rescue;
   if (!r) return;
   r.t += dt;
   c.vy = 0;
+  const ease = u => u * u * (3 - 2 * u);
   if (r.phase === 'fall') {
     const u = clamp(r.t / RESCUE_FALL, 0, 1);
     c.x = r.x0;
     c.y = r.y0 + (CLOUD_Y - r.y0) * (u * u);
-    r.rot = -0.28 * Math.sin(Math.PI * u);
+    game.camY = CLOUD_CAM_Y * ease(u);
+    r.rot = -0.3 * Math.sin(Math.PI * u);
     if (u >= 1) {
-      r.phase = 'rest'; r.t = 0;
-      addText(c.x, CLOUD_Y - 88, t('fx.cloud'), '#2a8f9d');
+      r.phase = 'rest'; r.t = 0; game.camY = CLOUD_CAM_Y;
+      addText(c.x, CLOUD_Y - 92, t('fx.cloud'), '#2a8f9d');
       addSparkBurst(c.x, CLOUD_Y + 4, '#ffb7d3', 12, 190);
       sfxCloud();
     }
   } else if (r.phase === 'rest') {
     c.x = r.x0;
     c.y = CLOUD_Y + Math.sin(game.time * 4.2) * 2;
-    r.rot = Math.sin(game.time * 2.4) * 0.09;
+    game.camY = CLOUD_CAM_Y;
+    r.rot = Math.sin(game.time * 2.4) * 0.08;
     if (r.t >= RESCUE_REST) {
       r.phase = 'lift'; r.t = 0; r.x0 = c.x; r.y0 = c.y;
       r.targetX = rescueLandingX(r.target);
     }
   } else {
     const u = clamp(r.t / RESCUE_LIFT, 0, 1);
-    const e = u * u * (3 - 2 * u);
+    const e = ease(u);
     c.x = r.x0 + (r.targetX - r.x0) * e;
-    c.y = r.y0 + (r.target.y - r.y0) * e - Math.sin(Math.PI * e) * 26;
-    r.rot = 0.15 * Math.sin(Math.PI * e);
+    c.y = r.y0 + (r.target.y - r.y0) * e - Math.sin(Math.PI * e) * 22;
+    game.camY = CLOUD_CAM_Y * (1 - e);
+    r.rot = 0.12 * Math.sin(Math.PI * e);
     if (u >= 1) {
       c.x = r.targetX; c.y = r.target.y; c.vy = 0; c.grounded = true;
       c.platform = r.target; c.prop = null; c.coyote = 0;
       game.lastSafe = r.target;
-      game.rescue = null; game.poufBoost = false; game.jumpBuffer = 0;
+      game.rescue = null; game.camY = 0; game.poufBoost = false; game.jumpBuffer = 0;
       game.invuln = Math.max(game.invuln, 1.2);
       spawnDust(c.x, c.y, 6);
       sfxLand();
@@ -1649,6 +1843,8 @@ function endRun() {
   game.jumpBuffer = 0;
   game.rescue = null;
   game.poufBoost = false;
+  game.camY = 0;
+  snow.cur = null;
   const xpGain = Math.floor(game.dist / 3) + game.runSweets * 2;
   game.xpGain = xpGain;
   profile.xp += xpGain;
@@ -1657,8 +1853,8 @@ function endRun() {
   const isRecord = game.dist > profile.best;
   if (isRecord) profile.best = game.dist;
   if (game.runSweets > profile.bestSweets) profile.bestSweets = game.runSweets;
-  recordScore();
   saveProfile();
+  submitScore();
   updateWallet();
   $('hud').classList.add('hidden');
   showGameOver({ xpGain, leveledUp, newLevel, isRecord });
@@ -1741,7 +1937,7 @@ function updatePlaying(dt) {
         break;
       }
     }
-    // 2) платформы: приземление сверху; боковой удар = падение в облака без потери HP
+    // 2) платформы: приземление сверху; боковой удар = падение в облака
     if (!c.grounded) {
       for (const plat of game.platforms) {
         if (c.x >= plat.x && c.x <= plat.x + plat.w && c.vy >= 0 && prevY <= plat.y + 0.5 && c.y >= plat.y) {
@@ -1758,13 +1954,15 @@ function updatePlaying(dt) {
         }
       }
     }
-    if (!needRescue && !c.grounded && c.y > CLOUD_Y - 42) needRescue = true;
+    // улетел ниже экрана — падает в невидимое поле сахарной ваты
+    if (!needRescue && !c.grounded && c.y > VIEW_H + 56) needRescue = true;
   } else if (c.platform) {
     game.lastSafe = c.platform;
   }
 
   if (needRescue) {
     beginRescue();
+    if (game.state !== 'playing') return;
     updateFx(dt);
     updateHud();
     return;
@@ -1834,8 +2032,9 @@ function updatePlaying(dt) {
         const vx = p.x + p.w * 0.68;
         if (Math.abs(c.x - vx) < 28 && c.y <= top + 6 && c.y > top - 76) collectVase(c, p);
       }
-      // с земли/сбоку в стол не влезть — минус лапка; сверху на столешницу можно приземлиться со стула
-      if (!p.hit && c.y > top + 6 && c.x + CAT_HALF > p.x + 8 && c.x < p.x + p.w - 6) {
+      // под столом можно пробежать: задевает только столешница со скатертью (верхняя часть).
+      // Сверху на столешницу можно приземлиться со стула
+      if (!p.hit && c.y > top + 6 && c.y - 38 < top + 86 && c.x + CAT_HALF > p.x + 8 && c.x < p.x + p.w - 6) {
         p.hit = true;
         if (game.invuln <= 0) {
           hurt('table');
@@ -1850,15 +2049,75 @@ function updatePlaying(dt) {
   updateHud();
 }
 
-/* ---------------- ФОН ---------------- */
-const HILL_COLS = [['#ffe0ec', '#fff3f8'], ['#dff7ee', '#f3fdf9'], ['#ece4ff', '#f8f4ff']];
+/* ---------------- ФОН: БИОМЫ СЛАДОСТЕЙ ---------------- */
+const BIOMES = [
+  { // ванильно-зефирный
+    sky: ['#fff4e2', '#ffe6ef', '#e6faf3'],
+    sun: ['rgba(255,240,180,.85)', 'rgba(255,225,190,.4)', 'rgba(255,225,190,0)'],
+    sunCore: 'rgba(255,252,225,.85)',
+    cloud: 'rgba(255,255,255,.8)',
+    hills: [['#ffe0ec', '#fff3f8'], ['#dff7ee', '#f3fdf9'], ['#ece4ff', '#f8f4ff']],
+    lolli: [['#ffb7d3', '#ffffff'], ['#a9efdd', '#ffffff'], ['#d6c8ff', '#ffffff'], ['#ffe19a', '#ffffff']],
+    stick: '#fffaf2',
+    cream: ['#fff8ee', '#ffe7f0']
+  },
+  { // конфетный
+    sky: ['#ffe1f1', '#ffd3ec', '#e7dcff'],
+    sun: ['rgba(255,220,240,.9)', 'rgba(255,200,235,.42)', 'rgba(255,200,235,0)'],
+    sunCore: 'rgba(255,236,246,.9)',
+    cloud: 'rgba(255,255,255,.82)',
+    hills: [['#ffc0dd', '#ffe6f2'], ['#d8c4ff', '#f0e6ff'], ['#ffd7a8', '#fff0dc']],
+    lolli: [['#ff8fc0', '#ffffff'], ['#c2a6ff', '#ffffff'], ['#ffd166', '#ffffff'], ['#8fe3cf', '#ffffff']],
+    stick: '#fff6fb',
+    cream: ['#fff0f8', '#ffd9ec']
+  },
+  { // шоколадный
+    sky: ['#f3ddc9', '#e8c7ad', '#d3a98e'],
+    sun: ['rgba(255,224,170,.8)', 'rgba(255,200,150,.38)', 'rgba(255,200,150,0)'],
+    sunCore: 'rgba(255,238,210,.88)',
+    cloud: 'rgba(255,246,236,.75)',
+    hills: [['#c08a60', '#e4bf9c'], ['#9f6b49', '#cfa07b'], ['#dcae88', '#f2d6bd']],
+    lolli: [['#b9744a', '#f6dcc2'], ['#e2b077', '#fff0dc'], ['#8a5a3c', '#e6c3a4'], ['#f3cf9a', '#ffffff']],
+    stick: '#f7e3cf',
+    cream: ['#f6e4d3', '#e5c3aa']
+  },
+  { // мятный
+    sky: ['#e4fbf4', '#d2f5ec', '#c2eef2'],
+    sun: ['rgba(255,248,200,.85)', 'rgba(210,250,235,.4)', 'rgba(210,250,235,0)'],
+    sunCore: 'rgba(250,255,240,.9)',
+    cloud: 'rgba(255,255,255,.84)',
+    hills: [['#b6efe0', '#e2fcf5'], ['#a7dff2', '#dff5fc'], ['#d5f5c8', '#f0fce8']],
+    lolli: [['#7fdccb', '#ffffff'], ['#9fe4ff', '#ffffff'], ['#c8f2a8', '#ffffff'], ['#ffe19a', '#ffffff']],
+    stick: '#f4fffb',
+    cream: ['#f0fffa', '#d5f5ec']
+  },
+  { // ягодный
+    sky: ['#efe3ff', '#e3d3ff', '#f6d9ef'],
+    sun: ['rgba(255,214,236,.85)', 'rgba(228,200,255,.4)', 'rgba(228,200,255,0)'],
+    sunCore: 'rgba(255,238,250,.9)',
+    cloud: 'rgba(255,250,255,.8)',
+    hills: [['#d3b9ff', '#efe3ff'], ['#f3b6d8', '#ffe4f2'], ['#b8c7ff', '#e4ebff']],
+    lolli: [['#b79cff', '#ffffff'], ['#ff9fcf', '#ffffff'], ['#8fa7ff', '#ffffff'], ['#ffd0e0', '#ffffff']],
+    stick: '#fbf4ff',
+    cream: ['#f9efff', '#efd9f6']
+  }
+];
 const HILLS_BG = [0, 1, 2, 1, 0, 2];
 
-function drawCloud(c, x, y, s) {
+function biomeAt(cam) {
+  const m = Math.max(0, (cam + 260 - START_X) / PX_PER_M);
+  const idx = Math.floor(m / BIOME_LEN) % BIOMES.length;
+  const inBiome = m - Math.floor(m / BIOME_LEN) * BIOME_LEN;
+  let blend = 0;
+  if (inBiome > BIOME_LEN - BIOME_BLEND) blend = clamp((inBiome - (BIOME_LEN - BIOME_BLEND)) / BIOME_BLEND, 0, 1);
+  return { idx, next: (idx + 1) % BIOMES.length, blend };
+}
+
+function drawCloud(c, x, y, s, col) {
   c.save();
   c.translate(x, y);
   c.scale(s, s);
-  c.fillStyle = 'rgba(255,255,255,.8)';
+  c.fillStyle = col || 'rgba(255,255,255,.8)';
   c.beginPath();
   c.arc(0, 0, 26, 0, 6.283);
   c.arc(28, 6, 20, 0, 6.283);
@@ -1868,10 +2127,10 @@ function drawCloud(c, x, y, s) {
   c.restore();
 }
 
-function drawBgLolli(c, x, baseY, r, cols) {
+function drawBgLolli(c, x, baseY, r, cols, stick) {
   c.save();
   c.globalAlpha = 0.5;
-  c.strokeStyle = '#fffaf2';
+  c.strokeStyle = stick || '#fffaf2';
   c.lineWidth = 10;
   c.lineCap = 'round';
   c.beginPath(); c.moveTo(x, baseY); c.lineTo(x, baseY - 150); c.stroke();
@@ -1905,44 +2164,42 @@ function drawHill(c, x, baseY, rw, rh, pair) {
   c.restore();
 }
 
-function drawBackground(c, cam) {
+function drawBackgroundLayer(c, cam, pal) {
   const time = game.time;
   const sky = c.createLinearGradient(0, 0, 0, VIEW_H);
-  sky.addColorStop(0, '#fff4e2');
-  sky.addColorStop(0.45, '#ffe6ef');
-  sky.addColorStop(1, '#e6faf3');
+  sky.addColorStop(0, pal.sky[0]);
+  sky.addColorStop(0.45, pal.sky[1]);
+  sky.addColorStop(1, pal.sky[2]);
   c.fillStyle = sky;
   c.fillRect(0, 0, VIEW_W, VIEW_H);
 
   // солнышко-зефирка
   const sun = c.createRadialGradient(805, 92, 8, 805, 92, 210);
-  sun.addColorStop(0, 'rgba(255,240,180,.85)');
-  sun.addColorStop(0.4, 'rgba(255,225,190,.4)');
-  sun.addColorStop(1, 'rgba(255,225,190,0)');
+  sun.addColorStop(0, pal.sun[0]);
+  sun.addColorStop(0.4, pal.sun[1]);
+  sun.addColorStop(1, pal.sun[2]);
   c.fillStyle = sun;
   c.fillRect(560, 0, 400, 330);
-  c.fillStyle = 'rgba(255,252,225,.85)';
+  c.fillStyle = pal.sunCore;
   c.beginPath(); c.arc(805, 92, 46, 0, 6.283); c.fill();
 
   // облака
   const offC = -mod(cam * 0.07 + time * 5, 340) - 140;
   for (let i = 0; i < 5; i++) {
-    const x = offC + i * 340, y = 62 + (i % 3) * 54;
-    drawCloud(c, x, y, 0.8 + (i % 2) * 0.35);
+    drawCloud(c, offC + i * 340, 62 + (i % 3) * 54, 0.8 + (i % 2) * 0.35, pal.cloud);
   }
 
   // большие леденцы на заднем плане
-  const pal = [['#ffb7d3', '#ffffff'], ['#a9efdd', '#ffffff'], ['#d6c8ff', '#ffffff'], ['#ffe19a', '#ffffff']];
   const offL = -mod(cam * 0.17, 470) - 470;
   for (let i = 0; i < 4; i++) {
-    drawBgLolli(c, offL + i * 470 + 140, 560, 46, pal[i % 4]);
+    drawBgLolli(c, offL + i * 470 + 140, 560, 46, pal.lolli[i % 4], pal.stick);
   }
 
   // зефирные холмы
   const offH = -mod(cam * 0.24, 420) - 420;
   for (let i = 0; i < 4; i++) {
     const idx = i % HILLS_BG.length;
-    drawHill(c, offH + i * 420 + 120 + (idx % 2) * 60, 565, 235, 155 + (idx % 3) * 16, HILL_COLS[HILLS_BG[idx]]);
+    drawHill(c, offH + i * 420 + 120 + (idx % 2) * 60, 565, 235, 155 + (idx % 3) * 16, pal.hills[HILLS_BG[idx]]);
   }
 
   // парящая посыпка
@@ -1966,11 +2223,11 @@ function drawBackground(c, cam) {
   const offF = -mod(cam * 0.72, 150) - 150;
   for (let i = 0; i < 9; i++) {
     const x = offF + i * 150 + Math.sin(time * 1.3 + i) * 5;
-    c.fillStyle = '#fff8ee';
+    c.fillStyle = pal.cream[0];
     c.beginPath(); c.arc(x, 553, 52, 0, 6.283); c.fill();
-    c.fillStyle = '#ffe7f0';
+    c.fillStyle = pal.cream[1];
     c.beginPath(); c.arc(x + 68, 560, 40, 0, 6.283); c.fill();
-    c.fillStyle = '#fff8ee';
+    c.fillStyle = pal.cream[0];
     c.beginPath(); c.arc(x + 118, 556, 34, 0, 6.283); c.fill();
   }
   c.save();
@@ -1987,6 +2244,17 @@ function drawBackground(c, cam) {
     c.restore();
   }
   c.restore();
+}
+
+function drawBackground(c, cam) {
+  const b = biomeAt(cam);
+  drawBackgroundLayer(c, cam, BIOMES[b.idx]);
+  if (b.blend > 0.001) {
+    c.save();
+    c.globalAlpha = b.blend;
+    drawBackgroundLayer(c, cam, BIOMES[b.next]);
+    c.restore();
+  }
 }
 
 /* ---------------- ОТРИСОВКА ПЛАТФОРМЫ ---------------- */
@@ -2145,17 +2413,13 @@ function drawCottonCloud(c, sx, footY, time, front) {
       [24, 5, 27, '#c9f0f5'], [52, 17, 25, '#ffc2df'], [-26, 26, 30, '#ffd6e8'],
       [10, 27, 32, '#ffd6e8'], [40, 28, 27, '#d4f3f7'], [0, 18, 28, '#fff4f9']
     ];
-    // тёмная подложка-контур
     c.fillStyle = ole;
     for (const b of blobs) { c.beginPath(); c.arc(b[0], b[1] + 2, b[2] + 2.6, 0, 6.283); c.fill(); }
-    // пастельные комочки сахарной ваты
     for (const b of blobs) { c.beginPath(); c.arc(b[0], b[1], b[2], 0, 6.283); c.fillStyle = b[3]; c.fill(); }
-    // блики-завитки
     c.strokeStyle = 'rgba(255,255,255,.72)'; c.lineWidth = 3;
     c.beginPath(); c.arc(-32, 2, 12, Math.PI * 0.95, Math.PI * 1.65); c.stroke();
     c.beginPath(); c.arc(26, 2, 12, Math.PI * 1.1, Math.PI * 1.8); c.stroke();
     c.beginPath(); c.arc(0, 14, 11, Math.PI * 0.2, Math.PI * 0.85); c.stroke();
-    // посыпка на облаке
     const cols = ['#ff8fb8', '#ffd166', '#8fe3cf', '#b49cff', '#ff9d5c'];
     [[-46, 24], [-22, 36], [26, 38], [48, 24], [-4, 30], [16, 22], [-34, 16]].forEach((q, i) => {
       c.save(); c.translate(q[0], q[1]); c.rotate(i * 0.7 + 0.3);
@@ -2163,7 +2427,6 @@ function drawCottonCloud(c, sx, footY, time, front) {
       c.restore();
     });
   } else {
-    // пушинки перед лапками, чтобы котик уютно лежал в облаке
     const puffs = [[-25, 2, 13, '#ffd6e8'], [25, 3, 13, '#ffd6e8'], [-7, 7, 11, '#fff4f9'], [10, 8, 11, '#ffe0ee']];
     c.fillStyle = ole;
     for (const b of puffs) { c.beginPath(); c.arc(b[0], b[1] + 2, b[2] + 2.2, 0, 6.283); c.fill(); }
@@ -2174,6 +2437,161 @@ function drawCottonCloud(c, sx, footY, time, front) {
   }
   c.restore();
 }
+
+/* ---------------- ПОЛЕ САХАРНОЙ ВАТЫ (далеко под картой) ---------------- */
+function drawCloudField(c, cam, time) {
+  function puff(x, y, w, h, cols, alpha) {
+    c.save();
+    c.globalAlpha *= alpha;
+    c.fillStyle = 'rgba(59,42,69,.2)';
+    c.beginPath(); c.ellipse(x, y + 5, w / 2 + 5, h * 0.42 + 4, 0, 0, 6.283); c.fill();
+    const parts = [[-0.32, 0.04, 0.3], [-0.14, -0.08, 0.4], [0.1, -0.1, 0.42], [0.3, 0.06, 0.3], [0.0, 0.1, 0.38]];
+    parts.forEach((p, i) => {
+      c.beginPath();
+      c.ellipse(x + p[0] * w, y + p[1] * h, w * 0.2 + p[2] * h * 0.5, p[2] * h, 0, 0, 6.283);
+      c.fillStyle = cols[i % cols.length]; c.fill();
+    });
+    c.restore();
+  }
+  const back = [[-160, 10, 210, 70], [30, 34, 170, 58], [230, 0, 230, 76], [470, 38, 190, 62], [680, 4, 220, 74], [920, 28, 200, 66]];
+  const front = [[-90, 4, 170, 56], [130, 18, 150, 48], [350, 0, 180, 58], [580, 16, 160, 50], [800, 2, 170, 56]];
+  const o1 = -mod(cam * 0.5, 1000) - 160;
+  for (let k = -1; k <= 1; k++) {
+    back.forEach(q => puff(o1 + k * 1080 + q[0], CLOUD_FIELD_Y - 8 + q[1], q[2], q[3], ['#fff4fa', '#ffe0ee', '#e8f8fb', '#ffe9f3'], 0.92));
+  }
+  const o2 = -mod(cam * 0.72, 1000) - 60;
+  for (let k = -1; k <= 1; k++) {
+    front.forEach((q, i) => {
+      const fx = o2 + k * 1080 + q[0], fy = CLOUD_FIELD_Y + 28 + Math.sin(time * 1.6 + i * 1.7) * 4;
+      puff(fx, fy, q[2], q[3], ['#ffd3e8', '#c9f0f5', '#ffe6f1', '#fff2f8'], 1);
+      c.save();
+      c.translate(fx, fy);
+      [[-0.25, -0.14, '#ff8fb8'], [0.05, 0.02, '#ffd166'], [0.26, -0.14, '#8fe3cf']].forEach((q2, j) => {
+        c.save(); c.translate(q2[0] * q[2], q2[1] * q[3]); c.rotate(j * 0.8 + i);
+        c.fillStyle = q2[2]; rr(c, -5, -2, 10, 4, 2); c.fill();
+        c.restore();
+      });
+      c.restore();
+    });
+  }
+  // мягкое «дно» из сахарной ваты, чтобы не было пустоты
+  const grad = c.createLinearGradient(0, CLOUD_FIELD_Y + 54, 0, CLOUD_FIELD_Y + 130);
+  grad.addColorStop(0, 'rgba(255,233,243,0)');
+  grad.addColorStop(0.5, 'rgba(255,233,243,.96)');
+  grad.addColorStop(1, 'rgba(255,214,232,1)');
+  c.fillStyle = grad;
+  c.fillRect(cam - 80, CLOUD_FIELD_Y + 54, VIEW_W + 160, VIEW_H + 120);
+}
+
+/* ---------------- СНЕЖИНКА НА НИТОЧКЕ (декор) ---------------- */
+function drawSnowflake(c, x, y, R, rot, alpha) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.globalAlpha *= clamp(alpha, 0, 1);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const glow = c.createRadialGradient(0, 0, 2, 0, 0, R * 1.6);
+  glow.addColorStop(0, 'rgba(230,246,255,.55)');
+  glow.addColorStop(1, 'rgba(230,246,255,0)');
+  c.fillStyle = glow; c.beginPath(); c.arc(0, 0, R * 1.6, 0, 6.283); c.fill();
+  for (let i = 0; i < 6; i++) {
+    c.save();
+    c.rotate(i * Math.PI / 3);
+    c.strokeStyle = 'rgba(120,160,200,.72)'; c.lineWidth = 4.8;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -R); c.stroke();
+    c.strokeStyle = 'rgba(246,252,255,.98)'; c.lineWidth = 2.3;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -R); c.stroke();
+    [[0.34, 0.30], [0.56, 0.24], [0.78, 0.16]].forEach(b => {
+      const yy = -R * b[0], len = R * b[1];
+      [1, -1].forEach(sgn => {
+        c.strokeStyle = 'rgba(120,160,200,.72)'; c.lineWidth = 3.6;
+        c.beginPath(); c.moveTo(0, yy); c.lineTo(sgn * len, yy - len * 0.72); c.stroke();
+        c.strokeStyle = 'rgba(246,252,255,.98)'; c.lineWidth = 1.7;
+        c.beginPath(); c.moveTo(0, yy); c.lineTo(sgn * len, yy - len * 0.72); c.stroke();
+      });
+    });
+    c.fillStyle = 'rgba(246,252,255,.98)'; c.strokeStyle = 'rgba(120,160,200,.7)'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(0, -R - 3.6); c.lineTo(2.9, -R); c.lineTo(0, -R + 3.6); c.lineTo(-2.9, -R); c.closePath(); c.fill(); c.stroke();
+    c.restore();
+  }
+  c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + Math.PI / 6;
+    const px = Math.cos(a) * 5.4, py = Math.sin(a) * 5.4;
+    if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+  }
+  c.closePath();
+  c.fillStyle = 'rgba(240,250,255,.98)'; c.fill();
+  c.strokeStyle = 'rgba(120,160,200,.8)'; c.lineWidth = 1.4; c.stroke();
+  c.restore();
+}
+
+const snow = {
+  cur: null, nextAt: 0, prevState: 'menu',
+  reset() { this.cur = null; this.nextAt = game.time + rand(6, 11); },
+  update(dt) {
+    if (game.state !== 'playing') return;
+    if (!this.cur) {
+      if (game.time >= this.nextAt) {
+        const life = rand(7, 10);
+        const restLen = rand(125, 195);
+        this.cur = {
+          age: 0, life,
+          ax: rand(130, VIEW_W - 130),
+          restLen, len: restLen, vlen: 0,
+          theta: rand(-0.16, 0.16), omega: rand(-0.35, 0.35),
+          pluckT: rand(0.3, 1.0), seed: rand(0, 6.28)
+        };
+        this.nextAt = game.time + life + rand(12, 22);
+      }
+      return;
+    }
+    const s = this.cur;
+    s.age += dt;
+    // лёгкий снос, будто декор висит в переднем плане
+    s.ax -= game.speed * dt * 0.32;
+    // маятник
+    const g = 950;
+    s.omega += (-(g / s.len) * Math.sin(s.theta) - 0.85 * s.omega) * dt;
+    s.theta += s.omega * dt;
+    // слабо натянутая нитка: пружина по длине + затухающие вибрации
+    s.vlen += (-26 * (s.len - s.restLen) - 2.6 * s.vlen + s.omega * s.omega * s.len * 0.14) * dt;
+    s.len += s.vlen * dt;
+    if (s.len > s.restLen + 26) { s.len = s.restLen + 26; if (s.vlen > 0) s.vlen *= -0.35; }
+    if (s.len < s.restLen - 30) { s.len = s.restLen - 30; if (s.vlen < 0) s.vlen *= -0.35; }
+    // нитку иногда «дёргает» — снежинка подпрыгивает
+    s.pluckT -= dt;
+    if (s.pluckT <= 0) {
+      s.pluckT = rand(1.1, 2.3);
+      s.vlen -= rand(70, 135);
+      s.omega += rand(-0.26, 0.26);
+    }
+    if (s.age >= s.life || s.ax < -40) this.cur = null;
+  },
+  draw(c) {
+    const s = this.cur;
+    if (!s) return;
+    const fade = Math.min(1, s.age / 0.5, (s.life - s.age) / 0.5);
+    if (fade <= 0) return;
+    const ax = s.ax, ay = -14;
+    const sx = ax + Math.sin(s.theta) * s.len;
+    const sy = ay + Math.cos(s.theta) * s.len;
+    c.save();
+    c.globalAlpha = clamp(fade, 0, 1);
+    // нитка: слегка провисает и подрагивает
+    const slack = clamp((s.restLen + 26 - s.len) / 56, 0, 1);
+    const mx = (ax + sx) / 2 + Math.sin(game.time * 9 + s.seed) * (1.5 + slack * 7) + Math.sin(s.theta) * 10;
+    const my = (ay + sy) / 2 + slack * 16 + Math.cos(game.time * 11 + s.seed) * slack * 3;
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, sx, sy); c.stroke();
+    c.strokeStyle = 'rgba(120,150,185,.45)'; c.lineWidth = 0.8;
+    c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, sx, sy); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(ax, ay + 4, 3.2, 0, 6.283); c.fill();
+    c.strokeStyle = 'rgba(120,150,185,.6)'; c.lineWidth = 1.2; c.stroke();
+    drawSnowflake(c, sx, sy, 23 + 3 * Math.sin(s.seed), s.theta * -0.5 + game.time * 0.25, 0.55 + 0.45 * fade);
+    c.restore();
+  }
+};
 
 function drawGameWorld(c) {
   const cam = game.cameraX;
@@ -2186,8 +2604,9 @@ function drawGameWorld(c) {
   for (const p of game.props) drawProp(c, p, cam, game.time);
   const cat = game.cat;
   const resc = game.rescue;
-  const cloudY = CLOUD_Y;
-  if (resc) drawCottonCloud(c, cat.x - cam, cloudY, game.time, false);
+  // поле сахарной ваты (видно, только когда камера спускается вниз при падении)
+  if (resc || game.camY > 1) drawCloudField(c, cam, game.time);
+  if (resc) drawCottonCloud(c, cat.x - cam, cat.y, game.time, false);
   // котик
   const skin = SKINS[activeSkinId()] || SKINS.grey;
   const st = game.stage || STAGES[0];
@@ -2209,7 +2628,7 @@ function drawGameWorld(c) {
     });
   }
   c.restore();
-  if (resc) drawCottonCloud(c, cat.x - cam, cloudY, game.time, true);
+  if (resc) drawCottonCloud(c, cat.x - cam, cat.y, game.time, true);
   drawFx(c, cam);
 }
 
@@ -2226,7 +2645,11 @@ function drawFrame() {
     drawIdleScene(ctx);
   } else {
     drawBackground(ctx, game.cameraX);
+    ctx.save();
+    ctx.translate(0, -game.camY);
     drawGameWorld(ctx);
+    ctx.restore();
+    if (game.state !== 'over') snow.draw(ctx);
   }
   ctx.restore();
 }
@@ -2245,9 +2668,10 @@ function updateHud() {
   $('hudDist').textContent = game.dist;
   $('hudPetName').textContent = getActiveCat().name;
   $('hudLvl').textContent = levelInfo(profile.xp).level;
+  const maxLives = game.maxLives || LIVES_MAX;
   const livesEl = $('hudLives');
-  if (livesEl.childElementCount !== LIVES_MAX) {
-    livesEl.innerHTML = Array.from({ length: LIVES_MAX }, () => '<span class="life" aria-label="лапка">🐾</span>').join('');
+  if (livesEl.childElementCount !== maxLives) {
+    livesEl.innerHTML = Array.from({ length: maxLives }, () => '<span class="life" aria-label="лапка">🐾</span>').join('');
   }
   Array.from(livesEl.children).forEach((el, i) => el.classList.toggle('lost', i >= game.lives));
   const buffEl = $('hudBuff');
@@ -2285,12 +2709,15 @@ function renderStatic() {
 function previewCanvas(skinId, level, size) {
   return '<canvas class="preview" width="' + size + '" height="' + size + '" data-skin="' + skinId + '" data-level="' + level + '"></canvas>';
 }
+function rarityBadge(r) {
+  return '<span class="rarity-badge r-' + r.id + '">' + esc(rarityName(r)) + '</span>';
+}
 
 function homeHTML() {
   const st = effectiveStats();
   const li = levelInfo(profile.xp);
-  const stage = stageOf(li.level);
   const cat = getActiveCat();
+  const rar = rarityOf(cat);
   const skinId = activeSkinId();
   return '' +
     '<div class="home">' +
@@ -2301,7 +2728,7 @@ function homeHTML() {
         '<div class="home-meta">' +
           '<span class="pill lilac">' + t('home.levelLabel') + ': ' + li.level + '</span>' +
           '<button type="button" class="pill pill-btn" data-act="edit-nick" title="' + esc(t('board.changeNick')) + '">👤 ' + esc(profile.nick) + ' ✏️</button>' +
-          '<span class="pill">' + esc(cat.name) + ' · ' + t('stages.' + stage.key) + '</span>' +
+          '<span class="pill"><span class="rarity-dot r-' + rar.id + '"></span>' + esc(cat.name) + ' · ' + esc(rarityName(rar)) + '</span>' +
           '<span class="pill gold">🏆 ' + t('home.best') + ': ' + profile.best + ' ' + t('mShort') + '</span>' +
         '</div>' +
         '<div class="controls-box">' +
@@ -2327,8 +2754,12 @@ function upgradesHTML() {
   const li = levelInfo(profile.xp);
   const stage = stageOf(li.level);
   const pct = Math.round(clamp(li.cur / li.need, 0, 1) * 100);
+  const cat = getActiveCat();
+  const rar = rarityOf(cat);
+  const catUp = cat.upgrades || makeUpgrades(null);
   let html = '' +
     '<div class="section-head"><h2>' + t('up.title') + '</h2><p class="sub">' + t('up.sub') + '</p></div>' +
+    '<div class="up-cat"><span class="up-cat-ico">🐱</span><b>' + esc(cat.name) + '</b>' + rarityBadge(rar) + '<span class="up-cat-note">' + t('up.perCat') + '</span></div>' +
     '<div class="growth">' +
       '<div class="growth-badge"><span>LVL</span><b>' + li.level + '</b></div>' +
       '<div class="growth-info">' +
@@ -2340,10 +2771,10 @@ function upgradesHTML() {
     '<div class="up-list">';
   const curStats = effectiveStats();
   for (const def of UPGRADES) {
-    const lvl = profile.upgrades[def.id];
+    const lvl = catUp[def.id] || 0;
     const maxed = lvl >= def.max;
     const cost = upgradeCost(def, lvl);
-    const nextUp = Object.assign({}, profile.upgrades);
+    const nextUp = Object.assign({}, catUp);
     if (!maxed) nextUp[def.id] = lvl + 1;
     const nextStats = effectiveStats(nextUp);
     let name, desc, nowStr, nextStr, icoCls = '';
@@ -2355,6 +2786,10 @@ function upgradesHTML() {
       name = t('up.sweetName'); desc = t('up.sweetDesc'); icoCls = 'sweet';
       nowStr = t('up.mult', { v: curStats.sweetMul.toFixed(2) });
       nextStr = t('up.mult', { v: nextStats.sweetMul.toFixed(2) });
+    } else if (def.id === 'luck') {
+      name = t('up.luckName'); desc = t('up.luckDesc'); icoCls = 'luck';
+      nowStr = t('up.chance', { v: Math.round(curStats.luckSave * 100) });
+      nextStr = t('up.chance', { v: Math.round(nextStats.luckSave * 100) });
     } else {
       name = t('up.magnetName'); desc = t('up.magnetDesc'); icoCls = 'magnet';
       nowStr = t('up.radius', { v: curStats.magnetM.toFixed(2) });
@@ -2411,9 +2846,11 @@ function petsHTML() {
   for (const cat of profile.cats) {
     const active = profile.activeCat === cat.id;
     const tr = traitOf(cat);
+    const rar = rarityOf(cat);
     const skinId = SKINS[cat.skin] ? cat.skin : 'grey';
     const nameEsc = esc(cat.name);
     const idAttr = esc(cat.id);
+    const bonusPct = Math.round((rar.mult - 1) * 100);
     let actions = '';
     if (!active) actions += '<button type="button" class="btn btn-sm btn-primary" data-act="select-cat" data-cat="' + idAttr + '">' + t('pets.choose') + '</button>';
     actions += '<button type="button" class="btn btn-sm btn-alt" data-act="rename-cat" data-cat="' + idAttr + '">' + t('pets.rename') + '</button>';
@@ -2422,9 +2859,10 @@ function petsHTML() {
       '<div class="pet-card ' + (active ? 'active' : '') + '">' +
         '<div class="pet-thumb"><div class="preview-box">' + previewCanvas(skinId, lvl, 220) + '</div></div>' +
         '<div class="pet-info">' +
-          '<div class="pet-name">' + nameEsc + (active ? '<span class="pet-tag">' + t('pets.active') + '</span>' : '') + '</div>' +
-          '<div class="trait-line"><span class="trait-tag">' + esc(loc(tr.name)) + '</span></div>' +
+          '<div class="pet-name">' + nameEsc + rarityBadge(rar) + (active ? '<span class="pet-tag">' + t('pets.active') + '</span>' : '') + '</div>' +
+          '<div class="trait-line"><span class="trait-tag">' + esc(loc(tr.name)) + '</span>' + (rar.hp > 3 ? '<span class="trait-tag hp-tag">🐾 ' + t('pets.hp4') + '</span>' : '') + '</div>' +
           '<div class="pet-desc">' + esc(loc(tr.desc)) + '</div>' +
+          '<div class="pet-rarity">' + t('pets.rarityBonus', { v: bonusPct }) + '</div>' +
           '<div class="bars">' + traitBarsHTML(tr) + '</div>' +
           '<div class="pet-actions">' + actions + '</div>' +
         '</div>' +
@@ -2438,6 +2876,7 @@ function skinsHTML() {
   const cat = getActiveCat();
   const curSkin = activeSkinId();
   const lvl = levelInfo(profile.xp).level;
+  const canPay = profile.sweets >= SKIN_CHANGE_COST;
   let html = '<div class="section-head"><h2>' + t('skins.title') + '</h2><p class="sub">' + t('skins.sub', { pet: esc(cat.name) }) + '</p></div><div class="skins-grid">';
   for (const sid of SKIN_ORDER) {
     const sk = SKINS[sid];
@@ -2448,19 +2887,23 @@ function skinsHTML() {
         '<div class="skin-name">' + skinName(sk) + '</div>' +
         (on
           ? '<button type="button" class="btn btn-sm btn-alt" disabled>✓ ' + t('skins.applied') + '</button>'
-          : '<button type="button" class="btn btn-sm btn-primary" data-act="wear-skin" data-skin="' + sid + '">' + t('skins.apply') + '</button>') +
+          : '<button type="button" class="btn btn-sm ' + (canPay ? 'btn-primary' : '') + '" data-act="wear-skin" data-skin="' + sid + '"' + (canPay ? '' : ' disabled') + '>' + t('skins.change', { cost: SKIN_CHANGE_COST }) + '</button>' +
+            (canPay ? '' : '<span class="up-poor">' + t('skins.poor', { n: SKIN_CHANGE_COST - profile.sweets }) + '</span>')) +
       '</div>';
   }
   html += '</div>';
   return html;
 }
 
-/* ---------------- РЕЙТИНГ (локальный топ-10) ---------------- */
+/* ---------------- РЕЙТИНГ (глобальный топ-10) ---------------- */
 function boardHTML() {
-  const top = bestByPlayer(10);
-  const mine = (profile.board || []).filter(e => e.n === profile.nick);
-  const myBest = mine.reduce((m, e) => Math.max(m, e.d), 0);
-  const myRuns = mine.length;
+  const list = rating.list || [];
+  const top = list.slice(0, 10);
+  const mine = list.find(e => e.p === profile.pid);
+  const myBest = Math.max(profile.best || 0, mine ? mine.d : 0);
+  const loading = rating.status === 'loading' && !list.length;
+  const errored = rating.error && !list.length;
+
   let html = '' +
     '<div class="section-head"><h2>' + t('board.title') + '</h2><p class="sub">' + t('board.sub') + '</p></div>' +
     '<div class="board-me">' +
@@ -2468,21 +2911,29 @@ function boardHTML() {
       '<div class="board-me-main">' +
         '<div class="board-me-nick">' + esc(profile.nick) + '</div>' +
         '<div class="board-me-stats">' +
-          '<div class="board-stat"><span>' + t('board.best') + '</span><b>' + (myRuns ? myBest + ' ' + t('mShort') : t('board.noBest')) + '</b></div>' +
-          '<div class="board-stat"><span>' + t('board.runs') + '</span><b>' + myRuns + '</b></div>' +
+          '<div class="board-stat"><span>' + t('board.best') + '</span><b>' + (myBest > 0 ? myBest + ' ' + t('mShort') : t('board.noBest')) + '</b></div>' +
         '</div>' +
       '</div>' +
-      '<button type="button" class="btn btn-sm btn-alt" data-act="edit-nick">✏️ ' + t('board.changeNick') + '</button>' +
+      '<div class="board-me-btns">' +
+        '<button type="button" class="btn btn-sm btn-alt" data-act="refresh-board">🔄 ' + t('board.retry') + '</button>' +
+        '<button type="button" class="btn btn-sm btn-alt" data-act="edit-nick">✏️ ' + t('board.changeNick') + '</button>' +
+      '</div>' +
     '</div>';
 
+  if (loading) {
+    return html + '<div class="board-empty"><div class="board-empty-ico">⏳</div><p>' + t('board.loading') + '</p></div>';
+  }
+  if (errored) {
+    return html + '<div class="board-empty board-err"><div class="board-empty-ico">📡</div><p>' + t('board.error') + '</p><button type="button" class="btn btn-sm btn-primary" data-act="refresh-board">' + t('board.retry') + '</button></div>';
+  }
   if (!top.length) {
-    html += '<div class="board-empty"><div class="board-empty-ico">🏆</div><p>' + t('board.empty') + '</p></div>';
-    return html;
+    return html + '<div class="board-empty"><div class="board-empty-ico">🏆</div><p>' + t('board.empty') + '</p></div>';
   }
   const medals = ['🥇', '🥈', '🥉'];
+  html += '<div class="board-meta">' + t('board.players', { n: list.length }) + (rating.error ? ' · ' + t('board.offline') : '') + '</div>';
   html += '<div class="board-list">';
   top.forEach((e, i) => {
-    const you = e.n === profile.nick;
+    const you = e.p === profile.pid;
     html += '' +
       '<div class="board-row' + (you ? ' you' : '') + '">' +
         '<div class="board-rank">' + (i < 3 ? '<span class="medal">' + medals[i] + '</span>' : (i + 1)) + '</div>' +
@@ -2539,6 +2990,7 @@ function openMenu(tab) {
   closeNameModal(true);
   game.state = 'menu';
   game.runActive = false;
+  game.camY = 0;
   game.platforms = []; game.sweets = []; game.props = []; game.particles = []; game.texts = [];
   if (tab) currentTab = tab;
   $('ovPause').classList.add('hidden');
@@ -2546,6 +2998,7 @@ function openMenu(tab) {
   $('ovMenu').classList.remove('hidden');
   $('hud').classList.add('hidden');
   renderMenu();
+  if (currentTab === 'board') loadBoard();
 }
 
 /* ---------------- МОДАЛКА ИМЕНИ КОТЁНКА / НИКА ---------------- */
@@ -2590,31 +3043,45 @@ function openNameModal(mode, catId, opts) {
   if (isNickFirst) pendingPlay = !!opts.thenPlay;
 
   $('nameEmoji').textContent = isAdopt ? '🐱' : (isNickFirst ? '😺' : '✏️');
+  const pick = $('nameSkins');
   if (isAdopt) {
     $('nameTitle').textContent = t('pets.nameTitle');
     $('nameSub').textContent = t('pets.nameSub', { cost: adoptCost() });
     $('nameOkBtn').textContent = t('pets.adoptConfirm');
     inp.value = '';
     inp.placeholder = randomCatName(profile.lang);
-  } else if (isNickFirst) {
-    $('nameTitle').textContent = t('name.nickTitle');
-    $('nameSub').textContent = t('name.nickSub');
-    $('nameOkBtn').textContent = t('name.nickOk');
-    inp.value = '';
-    inp.placeholder = t('name.nickPlaceholder');
-  } else if (isNickEdit) {
-    $('nameTitle').textContent = t('name.nickEditTitle');
-    $('nameSub').textContent = t('name.nickEditSub');
-    $('nameOkBtn').textContent = t('name.nickEditOk');
-    inp.value = profile.nick || '';
-    inp.placeholder = t('name.nickPlaceholder');
+    // выбор окраса при заведении: потом скин меняется только за сладости
+    const defSkin = SKIN_ORDER[(Math.random() * SKIN_ORDER.length) | 0];
+    nameModal.skin = defSkin;
+    if (pick) {
+      pick.innerHTML = '<div class="skin-pick-title">' + t('pets.skinPick') + '</div><div class="skin-pick-grid">' +
+        SKIN_ORDER.map(sid => '<button type="button" class="skin-opt' + (sid === defSkin ? ' on' : '') + '" data-skin-pick="' + sid + '" title="' + esc(skinName(SKINS[sid])) + '">' +
+          '<canvas class="preview mini" width="84" height="84" data-skin="' + sid + '" data-level="1"></canvas>' +
+          '<span>' + esc(skinName(SKINS[sid])) + '</span></button>').join('') + '</div>';
+      pick.classList.remove('hidden');
+    }
   } else {
-    const cat = profile.cats.find(c => c.id === catId);
-    $('nameTitle').textContent = t('pets.renameTitle');
-    $('nameSub').textContent = t('pets.renameSub');
-    $('nameOkBtn').textContent = t('pets.renameSave');
-    inp.value = cat ? cat.name : '';
-    inp.placeholder = randomCatName(profile.lang);
+    if (pick) { pick.innerHTML = ''; pick.classList.add('hidden'); }
+    if (isNickFirst) {
+      $('nameTitle').textContent = t('name.nickTitle');
+      $('nameSub').textContent = t('name.nickSub');
+      $('nameOkBtn').textContent = t('name.nickOk');
+      inp.value = '';
+      inp.placeholder = t('name.nickPlaceholder');
+    } else if (isNickEdit) {
+      $('nameTitle').textContent = t('name.nickEditTitle');
+      $('nameSub').textContent = t('name.nickEditSub');
+      $('nameOkBtn').textContent = t('name.nickEditOk');
+      inp.value = profile.nick || '';
+      inp.placeholder = t('name.nickPlaceholder');
+    } else {
+      const cat = profile.cats.find(c => c.id === catId);
+      $('nameTitle').textContent = t('pets.renameTitle');
+      $('nameSub').textContent = t('pets.renameSub');
+      $('nameOkBtn').textContent = t('pets.renameSave');
+      inp.value = cat ? cat.name : '';
+      inp.placeholder = randomCatName(profile.lang);
+    }
   }
   $('nameCancelBtn').textContent = t('common.cancel');
   $('nameCancelBtn').classList.toggle('hidden', isNickFirst);
@@ -2638,6 +3105,7 @@ function submitNameModal() {
     saveProfile();
     const goPlay = mode === 'nick-first' && pendingPlay;
     closeNameModal(true);
+    if (profile.best > 0) submitScore();
     if (mode === 'nick-first') {
       if (goPlay) { ensureAudio(); startRun(); }
       else { sfxClick(); renderMenu(); }
@@ -2656,12 +3124,13 @@ function submitNameModal() {
     if (profile.sweets < cost) { closeNameModal(true); renderMenu(true); return; }
     profile.sweets -= cost;
     const id = 'cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    const skin = SKIN_ORDER[(Math.random() * SKIN_ORDER.length) | 0];
+    const skin = (nameModal.skin && SKINS[nameModal.skin]) ? nameModal.skin : SKIN_ORDER[(Math.random() * SKIN_ORDER.length) | 0];
     const cat = makeCat({
       id,
       name: res.value || randomCatName(profile.lang),
       skin,
-      trait: rollTrait()
+      trait: rollTrait(),
+      rarity: rollRarity()
     }, profile.lang);
     profile.cats.push(cat);
     profile.activeCat = cat.id;
@@ -2726,6 +3195,7 @@ $('tabs').addEventListener('click', e => {
   currentTab = b.dataset.tab;
   sfxClick();
   renderMenu();
+  if (currentTab === 'board') loadBoard();
 });
 
 $('panel').addEventListener('click', e => {
@@ -2739,16 +3209,23 @@ $('panel').addEventListener('click', e => {
   } else if (act === 'buy-up') {
     const def = UPGRADES.find(u => u.id === btn.dataset.up);
     if (!def) return;
-    const lvl = profile.upgrades[def.id];
+    const cat = getActiveCat();
+    if (!cat) return;
+    if (!cat.upgrades) cat.upgrades = makeUpgrades(null);
+    const lvl = cat.upgrades[def.id] || 0;
     if (lvl >= def.max) return;
     const cost = upgradeCost(def, lvl);
     if (profile.sweets < cost) return;
     profile.sweets -= cost;
-    profile.upgrades[def.id] = lvl + 1;
+    cat.upgrades[def.id] = lvl + 1;
     saveProfile();
     sfxBuy();
     updateWallet();
     renderMenu(true);
+  } else if (act === 'refresh-board') {
+    sfxClick();
+    rating.status = 'idle';
+    loadBoard();
   } else if (act === 'edit-nick') {
     sfxClick();
     openNameModal('nick-edit');
@@ -2779,13 +3256,26 @@ $('panel').addEventListener('click', e => {
   } else if (act === 'wear-skin') {
     const sid = btn.dataset.skin;
     const cat = getActiveCat();
-    if (SKINS[sid] && cat) {
-      cat.skin = sid;
-      saveProfile();
-      sfxClick();
-      renderMenu(true);
-    }
+    if (!SKINS[sid] || !cat || activeSkinId() === sid) return;
+    if (profile.sweets < SKIN_CHANGE_COST) return;
+    profile.sweets -= SKIN_CHANGE_COST;
+    cat.skin = sid;
+    saveProfile();
+    sfxBuy();
+    updateWallet();
+    renderMenu(true);
   }
+});
+
+// Выбор окраса при заведении котёнка
+$('nameSkins').addEventListener('click', e => {
+  const b = e.target.closest('[data-skin-pick]');
+  if (!b || !nameModal || nameModal.mode !== 'adopt') return;
+  const sid = b.dataset.skinPick;
+  if (!SKINS[sid]) return;
+  nameModal.skin = sid;
+  sfxClick();
+  $('nameSkins').querySelectorAll('.skin-opt').forEach(el => el.classList.toggle('on', el.dataset.skinPick === sid));
 });
 
 $('nameInput').addEventListener('input', () => {
@@ -2880,12 +3370,14 @@ addEventListener('keydown', e => {
   }
 });
 
-$('stageWrap').addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
-  if (game.state === 'playing') onJumpPress(e);
-});
-
-document.addEventListener('pointerdown', () => { ensureAudio(); }, { once: true, passive: true });
+// Прыжок — тапом или кликом в любом месте экрана во время забега (кроме кнопок и полей)
+document.addEventListener('pointerdown', e => {
+  ensureAudio();
+  if (game.state !== 'playing') return;
+  const tEl = e.target;
+  if (tEl && tEl.closest && tEl.closest('button, a, input, select, textarea, .overlay')) return;
+  onJumpPress(e);
+}, { passive: false });
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.state === 'playing') pauseGame();
@@ -2901,18 +3393,17 @@ function loop(now) {
 
   if (game.state === 'playing') {
     updatePlaying(dt);
+    snow.update(dt);
   } else if (game.state === 'menu') {
     updateFx(dt);
   }
 
   drawFrame();
 
-  if (game.state === 'menu') {
-    const canvases = document.querySelectorAll('#panel canvas.preview');
-    for (const cnv of canvases) {
-      if (!cnv.offsetParent) continue;
-      drawPreview(cnv, cnv.dataset.skin, Number(cnv.dataset.level) || 1, game.time);
-    }
+  const canvases = document.querySelectorAll('canvas.preview');
+  for (const cnv of canvases) {
+    if (!cnv.offsetParent) continue;
+    drawPreview(cnv, cnv.dataset.skin, Number(cnv.dataset.level) || 1, game.time);
   }
 
   requestAnimationFrame(loop);

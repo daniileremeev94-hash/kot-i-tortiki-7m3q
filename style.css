@@ -317,7 +317,7 @@ button{font-family:inherit}
 }
 
 /* ---------- МОДАЛКА ИМЕНИ ---------- */
-.name-card{width:min(440px,100%)}
+.name-card{width:min(560px,100%)}
 .name-form{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:4px}
 .name-input{
   width:100%;font-family:inherit;font-size:17px;font-weight:800;color:var(--ink);text-align:center;
@@ -369,6 +369,49 @@ button{font-family:inherit}
 }
 .board-empty-ico{font-size:40px;margin-bottom:6px}
 .board-empty p{margin:0;font-size:14px}
+.board-err .btn{margin-top:10px}
+.board-me-btns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.board-meta{font-size:12px;font-weight:800;color:var(--ink-soft);margin:0 0 8px 2px}
+
+/* ---------- РЕДКОСТЬ КОТЯТ ---------- */
+.rarity-dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);flex-shrink:0}
+.rarity-dot.r-common{background:#8b95a8}
+.rarity-dot.r-uncommon{background:#3aa981}
+.rarity-dot.r-rare{background:#3d8bd9}
+.rarity-dot.r-epic{background:#8f6ae6}
+.rarity-dot.r-legendary{background:#e09a1c}
+.rarity-badge{
+  display:inline-flex;align-items:center;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:900;
+  color:#fff;border:2px solid var(--ink);white-space:nowrap;letter-spacing:.02em;line-height:1.35;
+}
+.rarity-badge.r-common{background:#8b95a8}
+.rarity-badge.r-uncommon{background:#3aa981}
+.rarity-badge.r-rare{background:#3d8bd9}
+.rarity-badge.r-epic{background:#8f6ae6}
+.rarity-badge.r-legendary{background:#e09a1c}
+.hp-tag{background:#ffe9f2}
+.pet-rarity{font-size:11.5px;font-weight:800;color:#2f7a63;margin-bottom:6px;line-height:1.35}
+.up-cat{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:2px dashed rgba(59,42,69,.28);
+  border-radius:16px;padding:7px 12px;margin-bottom:12px;font-size:13.5px;
+}
+.up-cat-ico{font-size:18px;line-height:1}
+.up-cat-note{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--ink-soft)}
+.up-ico.luck{background:#e6f9e0}
+
+/* ---------- ВЫБОР ОКРАСА ПРИ ЗАВЕДЕНИИ ---------- */
+.skin-pick{width:100%;text-align:left}
+.skin-pick-title{font-size:12.5px;font-weight:900;color:var(--ink-soft);margin-bottom:6px;text-align:center}
+.skin-pick-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-height:206px;overflow-y:auto;padding:2px}
+.skin-opt{
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 5px;border-radius:14px;
+  border:2px solid transparent;background:#fff;cursor:pointer;font-family:inherit;font-size:10px;font-weight:800;
+  color:var(--ink-soft);line-height:1.1;min-width:0;
+}
+.skin-opt .preview{width:100%;height:auto;border-radius:10px}
+.skin-opt span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skin-opt:hover{background:#fbf4ff}
+.skin-opt.on{border-color:var(--ink);background:#fff3c9;color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
 
 /* ---------- АДАПТИВ ---------- */
 @media (max-width:720px){
@@ -478,6 +521,12 @@ button{font-family:inherit}
   .board-dist{font-size:14px}
   .board-empty{padding:14px 12px;border-radius:18px}
   .board-empty-ico{font-size:30px;margin-bottom:2px}
+  .board-me-btns{flex-direction:row;flex-wrap:wrap}
+  .board-meta{margin-bottom:5px}
+  .skin-pick-grid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:122px;gap:4px}
+  .skin-pick-title{margin-bottom:3px}
+  .up-cat{padding:5px 10px;margin-bottom:8px;font-size:12px}
+  .pet-rarity{font-size:11px;margin-bottom:4px}
   .over-stats{gap:7px}
   .over-stat{padding:6px 8px}
   .over-stat b{font-size:18px}
