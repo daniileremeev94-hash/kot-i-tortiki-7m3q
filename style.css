@@ -77,7 +77,8 @@ button{font-family:inherit}
   background:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;text-align:center;
 }
 .stage-wrap{
-  position:relative;width:min(100%,1040px);aspect-ratio:16/9;max-height:calc(100dvh - 120px);
+  position:relative;width:min(100%,1040px,calc((100vh - 112px) * 16 / 9));
+  width:min(100%,1040px,calc((100dvh - 112px) * 16 / 9));aspect-ratio:16/9;
   border-radius:28px;border:3px solid var(--ink);overflow:hidden;touch-action:none;user-select:none;
   background:#ffe9f1;box-shadow:8px 10px 0 rgba(59,42,69,.18);
 }
@@ -98,7 +99,10 @@ button{font-family:inherit}
 }
 .hud-chip .unit{font-weight:800;font-size:.85em;color:var(--ink-soft)}
 .hud-chip.hud-pet{background:#f1ecff}
+.hud-pet #hudPetName{display:inline-block;max-width:110px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .hud-pet .lvl{background:var(--violet);color:#fff;border-radius:999px;padding:1px 8px;font-size:.82em}
+.hud-buff{background:#fff3c9;color:#8a5a00}
+.hud-buff .buff-time{font-weight:800;font-size:.85em;color:#a06b00}
 .desktop-hint{margin:0;font-size:12px;font-weight:700;color:var(--ink-soft);text-align:center}
 
 /* ---------- ОВЕРЛЕИ ---------- */
@@ -236,6 +240,20 @@ button{font-family:inherit}
 .up-poor{font-size:11.5px;font-weight:800;color:#c2476f}
 
 /* ---------- ПИТОМЦЫ ---------- */
+.adopt-card{
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  background:linear-gradient(135deg,#fff3c9,#ffe9f3);
+  border:2.5px solid var(--ink);border-radius:22px;padding:13px 16px;margin-bottom:14px;
+  box-shadow:4px 5px 0 rgba(59,42,69,.12);
+}
+.adopt-ico{
+  width:50px;height:50px;border-radius:16px;border:2.5px solid var(--ink);background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;
+}
+.adopt-main{flex:1;min-width:180px}
+.adopt-title{font-weight:900;font-size:16px;margin-bottom:2px}
+.adopt-desc{font-size:12.5px;font-weight:600;color:var(--ink-soft);line-height:1.4}
+.adopt-buy{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto}
 .pets-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pet-card{
   background:#fff;border:2.5px solid var(--ink);border-radius:24px;padding:12px;
@@ -250,6 +268,11 @@ button{font-family:inherit}
 .pet-info{flex:1;min-width:0}
 .pet-name{font-weight:900;font-size:17px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
 .pet-tag{font-size:10.5px;background:#8f7bff;color:#fff;border-radius:999px;padding:1px 8px;font-weight:800}
+.trait-line{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:5px}
+.trait-tag{
+  display:inline-flex;align-items:center;font-size:11px;font-weight:900;background:#e4fbf3;
+  border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;
+}
 .pet-desc{font-size:12.5px;line-height:1.45;color:var(--ink-soft);font-weight:600;margin-bottom:7px}
 .bars{display:flex;flex-direction:column;gap:3px;margin-bottom:9px}
 .bar-row{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--ink-soft)}
@@ -290,6 +313,18 @@ button{font-family:inherit}
   font-weight:800;font-size:13.5px;
 }
 
+/* ---------- МОДАЛКА ИМЕНИ ---------- */
+.name-card{width:min(440px,100%)}
+.name-form{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:4px}
+.name-input{
+  width:100%;font-family:inherit;font-size:17px;font-weight:800;color:var(--ink);text-align:center;
+  padding:11px 14px;border-radius:16px;border:2.5px solid var(--ink);background:#fff;outline:none;
+  box-shadow:inset 0 2px 0 rgba(59,42,69,.06);
+}
+.name-input:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(143,123,255,.25)}
+.name-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.name-actions .btn{padding:10px 22px;font-size:15px}
+
 /* ---------- АДАПТИВ ---------- */
 @media (max-width:720px){
   .topbar{padding:9px 12px 8px;gap:8px}
@@ -326,4 +361,73 @@ button{font-family:inherit}
 }
 @media (orientation:portrait) and (max-width:760px){
   .rotate-hint{display:block}
+}
+
+/* ---------- ТЕЛЕФОН В ЛАНДШАФТНОЙ ОРИЕНТАЦИИ ---------- */
+@media (orientation:landscape) and (max-height:560px){
+  .topbar{padding:4px 12px 3px;gap:8px}
+  .brand-ico{font-size:20px}
+  .brand-text b{font-size:14px}
+  .brand-text span{display:none}
+  .wallet{padding:3px 10px;font-size:12px;border-width:2px;box-shadow:1px 2px 0 rgba(59,42,69,.16)}
+  .wallet span{font-size:14px}
+  .lang-switch{padding:2px;border-width:2px}
+  .lang-switch button{padding:2px 7px;font-size:10.5px}
+  .icon-btn{width:30px;height:30px;font-size:14px;border-width:2px}
+  .play-area{padding:0 8px 4px;gap:2px}
+  .desktop-hint{display:none}
+  .stage-wrap{
+    border-radius:16px;border-width:2.5px;box-shadow:5px 6px 0 rgba(59,42,69,.18);
+    width:min(100%,1040px,calc((100vh - 58px) * 16 / 9));
+    width:min(100%,1040px,calc((100dvh - 58px) * 16 / 9));
+  }
+  .hud{top:5px;left:6px;right:6px;gap:4px}
+  .hud-chip{padding:3px 8px;font-size:11px;border-width:2px;box-shadow:1px 2px 0 rgba(59,42,69,.16)}
+  .hud-pet{display:none}
+  .hud-lives{font-size:15px}
+  .icon-btn.small{width:28px;height:28px;font-size:13px}
+
+  .overlay{padding:8px}
+  .card{max-height:calc(100dvh - 16px);border-radius:22px}
+  .menu-card{min-height:0}
+  .tabs{padding:6px 9px;gap:5px}
+  .tabs button{padding:6px 11px;font-size:12.5px;border-radius:12px}
+  .panel{padding:11px 16px 14px}
+  .section-head{margin-bottom:8px}
+  .section-head h2{font-size:18px;margin-bottom:2px}
+  .section-head .sub{font-size:12px;line-height:1.35}
+  .home{grid-template-columns:132px 1fr;gap:16px}
+  .home .preview-box{width:100%;max-width:150px}
+  .home-info h1{font-size:21px;margin-bottom:4px}
+  .home-info .sub{font-size:12.5px;margin-bottom:8px;line-height:1.4}
+  .home-meta{margin-bottom:8px;gap:6px}
+  .pill{font-size:11.5px;padding:4px 9px}
+  .controls-box{display:none}
+  .tips{font-size:11.5px;gap:2px;margin-bottom:9px}
+  .btn-big{font-size:16px;padding:10px 30px}
+  .up-card{padding:10px 12px;gap:10px}
+  .up-ico{width:42px;height:42px;font-size:21px;border-radius:14px}
+  .growth{padding:10px 12px;margin-bottom:10px;gap:10px}
+  .adopt-card{padding:9px 12px;margin-bottom:10px;gap:10px}
+  .adopt-ico{width:40px;height:40px;font-size:21px;border-radius:13px}
+  .pet-card{padding:9px}
+  .pet-thumb{width:86px}
+  .skins-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+  .small-card{padding:14px 16px 13px;gap:6px}
+  .big-emoji{font-size:34px}
+  .name-card{gap:7px}
+  .name-form{gap:8px;margin-top:0}
+  .name-input{padding:8px 12px;font-size:15px}
+  .name-actions .btn{padding:8px 18px;font-size:14px}
+  .over-stats{gap:7px}
+  .over-stat{padding:6px 8px}
+  .over-stat b{font-size:18px}
+}
+@media (orientation:landscape) and (max-height:345px){
+  .home{grid-template-columns:110px 1fr}
+  .home .preview-box{max-width:110px}
+  .home-info h1{font-size:19px}
+  .home-info .sub{display:none}
+  .tips span:nth-child(-n+3){display:none}
+  .tips{margin-bottom:7px}
 }

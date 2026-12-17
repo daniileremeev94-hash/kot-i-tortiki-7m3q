@@ -46,6 +46,7 @@
         <div class="hud-center">
           <div class="hud-chip"><span>🍬</span><b id="hudSweets">0</b></div>
           <div class="hud-chip"><span>📏</span><b id="hudDist">0</b><span class="unit" id="hudUnit">м</span></div>
+          <div class="hud-chip hud-buff hidden" id="hudBuff"><span>🍰</span><b>×2</b><span class="buff-time" id="hudBuffTime">15 с</span></div>
         </div>
         <div class="hud-right">
           <div class="hud-chip hud-pet"><span id="hudPetName">Молоко</span><span class="lvl">Lv.<b id="hudLvl">1</b></span></div>
@@ -100,6 +101,22 @@
       <button type="button" class="btn btn-primary" id="againBtn">Ещё раз 🍰</button>
       <button type="button" class="btn btn-alt" id="overMenuBtn">В меню</button>
     </div>
+  </div>
+</div>
+
+<!-- ИМЯ КОТЁНКА -->
+<div class="overlay hidden" id="ovName">
+  <div class="card small-card name-card">
+    <div class="big-emoji" id="nameEmoji">🐱</div>
+    <h2 id="nameTitle"></h2>
+    <p class="sub" id="nameSub"></p>
+    <form class="name-form" id="nameForm" novalidate>
+      <input type="text" class="name-input" id="nameInput" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="...">
+      <div class="name-actions">
+        <button type="button" class="btn btn-alt" id="nameCancelBtn"></button>
+        <button type="submit" class="btn btn-primary" id="nameOkBtn"></button>
+      </div>
+    </form>
   </div>
 </div>
 

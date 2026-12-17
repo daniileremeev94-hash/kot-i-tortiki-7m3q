@@ -1,4 +1,4 @@
-/* ============ ДАННЫЕ ИГРЫ: языки, скины, питомцы, оформление ============ */
+/* ============ ДАННЫЕ ИГРЫ: языки, скины, таланты котят, оформление ============ */
 
 const I18N = {
   ru: {
@@ -15,9 +15,11 @@ const I18N = {
       controlJumpKeys: 'Пробел / ↑ / W / клик / тап',
       controlPause: 'Пауза',
       controlPauseKeys: 'P / Esc',
-      tipCollect: '🍬 Сладости — валюта для прокачки и новых котов',
+      tipCollect: '🍬 Сладости — валюта для прокачки и новых котят',
       tipUpgrade: '🚀 Качай скорость и дальность прыжка',
-      tipPets: '🐱 Заводи питомцев и меняй им скины',
+      tipPets: '🐱 Заводи котят с любым ником и меняй им скины',
+      tipCupcake: '🍰 Кексик даёт ×2 сладостей на 15 секунд',
+      tipFurniture: '🪑 На стул можно запрыгнуть, а стол не перепрыгнуть — береги лапки!',
       levelLabel: 'Уровень котёнка',
       stageLabel: 'Стадия',
       xpShort: '{cur} / {need} опыта'
@@ -46,14 +48,23 @@ const I18N = {
     },
     stats: { speed: 'Скорость', jump: 'Прыжок', luck: 'Удача' },
     pets: {
-      title: 'Твои питомцы',
-      sub: 'У каждого кота свой характер и бонусы. Заведи нового друга за сладости — а скин ему можно сменить в любой момент.',
-      active: 'Бежит сейчас',
-      choose: 'Выбрать',
+      title: 'Мои котята',
+      sub: 'Заводи новых котят за сладости и придумывай им имена. У каждого — свой талант, характер и скин.',
+      adoptTitle: 'Завести котёнка',
+      adoptDesc: 'Новый малыш получит случайный талант и окрас. Чем больше у тебя котов, тем выше цена.',
       adopt: 'Завести · {cost} 🍬',
       poor: 'Нужно ещё {n} 🍬',
+      active: 'Бежит сейчас',
+      choose: 'Выбрать',
+      rename: 'Имя',
       skinsBtn: 'Скины',
-      bonus: 'Бонусы'
+      nameTitle: 'Как назовём котёнка?',
+      nameSub: 'Новый друг обойдётся в {cost} 🍬. Оставь поле пустым — имя придумаем сами.',
+      adoptConfirm: 'Завести!',
+      renameTitle: 'Новое имя',
+      renameSub: 'Придумай коту новое имя (до 16 символов).',
+      renameSave: 'Сохранить',
+      defaultCatName: 'Молоко'
     },
     skins: {
       title: 'Гардероб котика',
@@ -62,7 +73,7 @@ const I18N = {
       applied: 'Надето'
     },
     over: {
-      title: 'Ой! Котик наелся тортиков и упал 🙀',
+      title: 'Ой! Котик устал и присел отдохнуть 🙀',
       distLabel: 'Дистанция',
       sweetsLabel: 'Собрано сладостей',
       xpLabel: 'Опыт котёнка',
@@ -78,8 +89,11 @@ const I18N = {
       restart: 'Начать заново',
       menu: 'В меню'
     },
+    common: { cancel: 'Отмена' },
+    fx: { slip: 'Ой, скользко!', x2: '×2!', boing: 'Буп!' },
     rotate: '📱 Поверни телефон горизонтально — так удобнее играть!',
     mShort: 'м',
+    secShort: 'с',
     walletTitle: 'Сладости',
     soundTitle: 'Звук'
   },
@@ -98,9 +112,11 @@ const I18N = {
       controlJumpKeys: 'Space / ↑ / W / click / tap',
       controlPause: 'Pause',
       controlPauseKeys: 'P / Esc',
-      tipCollect: '🍬 Sweets are currency for upgrades and new cats',
+      tipCollect: '🍬 Sweets are currency for upgrades and new kittens',
       tipUpgrade: '🚀 Upgrade speed and jump distance',
-      tipPets: '🐱 Adopt pets and change their skins',
+      tipPets: '🐱 Adopt kittens with any name and change their skins',
+      tipCupcake: '🍰 A cupcake gives ×2 sweets for 15 seconds',
+      tipFurniture: '🪑 You can bounce onto a chair, but a table can not be jumped over — mind your paws!',
       levelLabel: 'Kitten level',
       stageLabel: 'Stage',
       xpShort: '{cur} / {need} XP'
@@ -129,14 +145,23 @@ const I18N = {
     },
     stats: { speed: 'Speed', jump: 'Jump', luck: 'Luck' },
     pets: {
-      title: 'Your pets',
-      sub: 'Every cat has a personality and bonuses. Adopt a new friend with sweets — and change their skin whenever you like.',
-      active: 'Running now',
-      choose: 'Choose',
+      title: 'My kittens',
+      sub: 'Adopt new kittens with sweets and give them names. Every kitten has its own talent, personality and skin.',
+      adoptTitle: 'Adopt a kitten',
+      adoptDesc: 'A new baby gets a random talent and coat colour. The more cats you have, the higher the price.',
       adopt: 'Adopt · {cost} 🍬',
       poor: 'Need {n} more 🍬',
+      active: 'Running now',
+      choose: 'Choose',
+      rename: 'Name',
       skinsBtn: 'Skins',
-      bonus: 'Bonuses'
+      nameTitle: 'What is the kitten name?',
+      nameSub: 'The new friend costs {cost} 🍬. Leave it empty and we will pick a name.',
+      adoptConfirm: 'Adopt!',
+      renameTitle: 'New name',
+      renameSub: 'Pick a new name for your cat (up to 16 characters).',
+      renameSave: 'Save',
+      defaultCatName: 'Milk'
     },
     skins: {
       title: 'Cat wardrobe',
@@ -145,7 +170,7 @@ const I18N = {
       applied: 'Wearing'
     },
     over: {
-      title: 'Oops! The cat got full of cake and fell 🙀',
+      title: 'Oops! The cat got tired and sat down to rest 🙀',
       distLabel: 'Distance',
       sweetsLabel: 'Sweets collected',
       xpLabel: 'Kitten XP',
@@ -161,8 +186,11 @@ const I18N = {
       restart: 'Restart',
       menu: 'Menu'
     },
+    common: { cancel: 'Cancel' },
+    fx: { slip: 'Whoops, slippery!', x2: '×2!', boing: 'Boing!' },
     rotate: '📱 Turn your phone sideways — it plays better!',
     mShort: 'm',
+    secShort: 's',
     walletTitle: 'Sweets',
     soundTitle: 'Sound'
   },
@@ -181,9 +209,11 @@ const I18N = {
       controlJumpKeys: 'Espacio / ↑ / W / clic / toque',
       controlPause: 'Pausa',
       controlPauseKeys: 'P / Esc',
-      tipCollect: '🍬 Los dulces son moneda para mejoras y nuevos gatos',
+      tipCollect: '🍬 Los dulces son moneda para mejoras y nuevos gatitos',
       tipUpgrade: '🚀 Mejora la velocidad y la distancia de salto',
-      tipPets: '🐱 Adopta mascotas y cámbiales el aspecto',
+      tipPets: '🐱 Adopta gatitos con cualquier nombre y cámbiales el aspecto',
+      tipCupcake: '🍰 Un cupcake da ×2 dulces durante 15 segundos',
+      tipFurniture: '🪑 En la silla puedes rebotar, pero la mesa no se puede saltar: ¡cuida tus patas!',
       levelLabel: 'Nivel del gatito',
       stageLabel: 'Etapa',
       xpShort: '{cur} / {need} XP'
@@ -212,14 +242,23 @@ const I18N = {
     },
     stats: { speed: 'Velocidad', jump: 'Salto', luck: 'Suerte' },
     pets: {
-      title: 'Tus mascotas',
-      sub: 'Cada gato tiene su carácter y sus ventajas. Adopta un nuevo amigo con dulces y cámbiale el aspecto cuando quieras.',
-      active: 'Corriendo ahora',
-      choose: 'Elegir',
+      title: 'Mis gatitos',
+      sub: 'Adopta gatitos nuevos con dulces y ponles nombre. Cada uno tiene su talento, carácter y aspecto.',
+      adoptTitle: 'Adoptar un gatito',
+      adoptDesc: 'El nuevo bebé recibe un talento y un color de pelaje al azar. Cuantos más gatos tengas, mayor será el precio.',
       adopt: 'Adoptar · {cost} 🍬',
       poor: 'Faltan {n} 🍬',
+      active: 'Corriendo ahora',
+      choose: 'Elegir',
+      rename: 'Nombre',
       skinsBtn: 'Aspectos',
-      bonus: 'Ventajas'
+      nameTitle: '¿Cómo se llamará el gatito?',
+      nameSub: 'El nuevo amigo cuesta {cost} 🍬. Deja el campo vacío y elegiremos un nombre.',
+      adoptConfirm: '¡Adoptar!',
+      renameTitle: 'Nuevo nombre',
+      renameSub: 'Elige un nombre nuevo para tu gato (hasta 16 caracteres).',
+      renameSave: 'Guardar',
+      defaultCatName: 'Leche'
     },
     skins: {
       title: 'Guardarropa gatuno',
@@ -228,7 +267,7 @@ const I18N = {
       applied: 'Puesto'
     },
     over: {
-      title: '¡Uy! El gato se llenó de pastel y se cayó 🙀',
+      title: '¡Uy! El gato se cansó y se sentó a descansar 🙀',
       distLabel: 'Distancia',
       sweetsLabel: 'Dulces recogidos',
       xpLabel: 'XP del gatito',
@@ -244,8 +283,11 @@ const I18N = {
       restart: 'Empezar de nuevo',
       menu: 'Menú'
     },
+    common: { cancel: 'Cancelar' },
+    fx: { slip: '¡Uy, resbaladizo!', x2: '¡×2!', boing: '¡Boing!' },
     rotate: '📱 Gira el teléfono en horizontal: ¡se juega mucho mejor!',
     mShort: 'm',
+    secShort: 's',
     walletTitle: 'Dulces',
     soundTitle: 'Sonido'
   }
@@ -287,67 +329,119 @@ const SKINS = {
     ear: '#ffe0ec', eye: '#5a2a4a', nose: '#d94f82', outline: '#4a2a3a',
     whisker: 'rgba(255,255,255,.95)', glasses: false,
     name: { ru: 'Клубничка', en: 'Berry', es: 'Fresita' }
+  },
+  tuxedo: {
+    fur: '#363346', furDark: '#2a2739', stripe: '#201d2e', belly: '#ffffff', muzzle: '#ffffff',
+    ear: '#f2a0b8', earOuter: '#363346', eye: '#7ad1c2', nose: '#f28ba5', outline: '#1a1726',
+    whisker: 'rgba(255,255,255,.85)', glasses: false,
+    name: { ru: 'Смокинг', en: 'Tuxedo', es: 'Esmoquin' }
+  },
+  choco: {
+    fur: '#9a6a48', furDark: '#80543a', stripe: '#663f29', belly: '#f7e6d4', muzzle: '#f9ecdd',
+    ear: '#f2a6a0', earOuter: '#9a6a48', eye: '#3a2418', nose: '#f28ba5', outline: '#38241b',
+    whisker: 'rgba(255,244,230,.9)', glasses: false,
+    name: { ru: 'Шоколадка', en: 'Choco', es: 'Chocolatito' }
+  },
+  peach: {
+    fur: '#ffc4a4', furDark: '#f2a986', stripe: '#e08965', belly: '#fff5ed', muzzle: '#fffaf6',
+    ear: '#ffd2dc', eye: '#6a3a2a', nose: '#f27f9e', outline: '#4a3028',
+    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    name: { ru: 'Персик', en: 'Peach', es: 'Melocotón' }
+  },
+  lemon: {
+    fur: '#ffe28c', furDark: '#f4c962', stripe: '#dbaa3e', belly: '#fffbea', muzzle: '#fffdf4',
+    ear: '#ffb6c5', earOuter: '#ffe28c', eye: '#5a3a1a', nose: '#f28ba5', outline: '#4a3820',
+    whisker: 'rgba(255,255,255,.95)', glasses: true,
+    name: { ru: 'Лимончик', en: 'Sunny', es: 'Limoncito' }
+  },
+  mint: {
+    fur: '#a2e8d6', furDark: '#80d2be', stripe: '#59b8a3', belly: '#f2fffb', muzzle: '#f7fffc',
+    ear: '#ffc2d4', earOuter: '#a2e8d6', eye: '#2c5a55', nose: '#f28ba5', outline: '#2c4a48',
+    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    name: { ru: 'Мятка', en: 'Minty', es: 'Menta' }
+  },
+  lavender: {
+    fur: '#c6b3f2', furDark: '#a891e0', stripe: '#8c72cc', belly: '#f5efff', muzzle: '#faf7ff',
+    ear: '#ffc2dc', earOuter: '#c6b3f2', eye: '#4a2f7a', nose: '#e77fa3', outline: '#3a2c5a',
+    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    name: { ru: 'Лаванда', en: 'Lavender', es: 'Lavanda' }
   }
 };
 
-const SKIN_ORDER = ['grey', 'ginger', 'white', 'night', 'siamese', 'pink'];
+const SKIN_ORDER = ['grey', 'ginger', 'white', 'night', 'siamese', 'pink', 'tuxedo', 'choco', 'peach', 'lemon', 'mint', 'lavender'];
 
-const PETS = [
+/* Таланты котят: талант задаёт характеристики питомца */
+const CAT_TRAITS = [
   {
-    id: 'milk', cost: 0, defaultSkin: 'grey',
-    base: { speed: 1.00, jump: 1.00, luck: 1.00 },
-    rating: { speed: 3, jump: 3, luck: 3 },
-    name: { ru: 'Молоко', en: 'Milk', es: 'Leche' },
+    id: 'classic', weight: 0, rating: { speed: 3, jump: 3, luck: 3 }, base: { speed: 1.00, jump: 1.00, luck: 1.00 },
+    name: { ru: 'Спокойный', en: 'Easygoing', es: 'Tranquilo' },
     desc: {
-      ru: 'Спокойный и надёжный серый полосатый кот. Любит очки и тортики.',
-      en: 'A calm, reliable grey tabby who loves glasses and cake.',
-      es: 'Un gato atigrado tranquilo y fiable al que le encantan las gafas y los pasteles.'
+      ru: 'Надёжный полосатый кот без слабостей: ровные скорость, прыжок и удача.',
+      en: 'A reliable tabby with no weak spots: balanced speed, jump and luck.',
+      es: 'Un atigrado fiable sin puntos débiles: velocidad, salto y suerte equilibrados.'
     }
   },
   {
-    id: 'pudding', cost: 60, defaultSkin: 'ginger',
-    base: { speed: 1.08, jump: 0.96, luck: 1.00 },
-    rating: { speed: 4, jump: 2, luck: 3 },
-    name: { ru: 'Пудинг', en: 'Pudding', es: 'Flan' },
+    id: 'racer', weight: 25, rating: { speed: 5, jump: 2, luck: 3 }, base: { speed: 1.10, jump: 0.97, luck: 1.00 },
+    name: { ru: 'Ветерок', en: 'Speedster', es: 'Correcaminos' },
     desc: {
-      ru: 'Быстрый рыжий сладкоежка. Прыгает чуть ниже, зато несётся как ветер.',
-      en: 'A speedy ginger sweet-tooth. Jumps a bit lower, but runs like the wind.',
-      es: 'Un goloso naranja muy rápido. Salta un poco menos, pero corre como el viento.'
+      ru: 'Носится как ветер: +10% скорости, но прыгает чуть ниже.',
+      en: 'Runs like the wind: +10% speed, but jumps a little lower.',
+      es: 'Corre como el viento: +10 % de velocidad, pero salta algo menos.'
     }
   },
   {
-    id: 'eclair', cost: 150, defaultSkin: 'white',
-    base: { speed: 0.96, jump: 1.14, luck: 1.00 },
-    rating: { speed: 2, jump: 4, luck: 3 },
-    name: { ru: 'Эклер', en: 'Éclair', es: 'Eclair' },
+    id: 'jumper', weight: 25, rating: { speed: 2, jump: 5, luck: 3 }, base: { speed: 0.97, jump: 1.12, luck: 1.00 },
+    name: { ru: 'Пружинка', en: 'Springer', es: 'Resortito' },
     desc: {
-      ru: 'Белоснежный прыгун. Прыгает выше всех, но бежит чуть медленнее.',
-      en: 'A snow-white jumper. Leaps higher than anyone, but runs a little slower.',
-      es: 'Un saltador blanco como la nieve. Salta más alto que nadie, pero corre algo más lento.'
+      ru: 'Прыгает выше всех: +12% к прыжку, зато бежит чуть медленнее.',
+      en: 'Leaps higher than anyone: +12% jump, but runs a bit slower.',
+      es: 'Salta más alto que nadie: +12 % de salto, pero corre algo más lento.'
     }
   },
   {
-    id: 'marmalade', cost: 280, defaultSkin: 'pink',
-    base: { speed: 1.00, jump: 1.00, luck: 1.25 },
-    rating: { speed: 3, jump: 3, luck: 5 },
-    name: { ru: 'Мармелад', en: 'Marmalade', es: 'Mermelada' },
+    id: 'lucky', weight: 20, rating: { speed: 3, jump: 3, luck: 5 }, base: { speed: 1.00, jump: 1.00, luck: 1.25 },
+    name: { ru: 'Счастливчик', en: 'Lucky Paws', es: 'Patas de Suerte' },
     desc: {
-      ru: 'Душа компании и счастливчик: сладости сами липнут к лапкам (+25% сладостей).',
-      en: 'A lucky charmer: sweets stick to their paws (+25% sweets).',
-      es: 'Un encantador con suerte: los dulces se pegan a sus patas (+25 % de dulces).'
+      ru: 'Сладости сами липнут к лапкам: +25% сладостей.',
+      en: 'Sweets stick to their paws: +25% sweets.',
+      es: 'Los dulces se pegan a sus patas: +25 % de dulces.'
     }
   },
   {
-    id: 'nochka', cost: 450, defaultSkin: 'night',
-    base: { speed: 1.09, jump: 1.08, luck: 1.04 },
-    rating: { speed: 5, jump: 4, luck: 4 },
-    name: { ru: 'Ночка', en: 'Midnight', es: 'Noche' },
+    id: 'allround', weight: 15, rating: { speed: 4, jump: 4, luck: 4 }, base: { speed: 1.05, jump: 1.05, luck: 1.08 },
+    name: { ru: 'Звёздочка', en: 'Little Star', es: 'Estrellita' },
     desc: {
-      ru: 'Ночной аристократ в смокинге. Быстрый, прыгучий и с лёгкой хитринкой.',
-      en: 'A nocturnal aristocrat in a tuxedo. Fast, bouncy and a little sly.',
-      es: 'Un aristócrata nocturno de esmoquin. Rápido, saltarín y algo astuto.'
+      ru: 'Редкий талант: скорость, прыжок и удача чуть выше обычного.',
+      en: 'A rare talent: speed, jump and luck are all a little above average.',
+      es: 'Un talento raro: velocidad, salto y suerte un poco por encima de la media.'
+    }
+  },
+  {
+    id: 'sweet', weight: 15, rating: { speed: 3, jump: 4, luck: 4 }, base: { speed: 1.01, jump: 1.07, luck: 1.12 },
+    name: { ru: 'Лакомка', en: 'Sweet Tooth', es: 'Goloso' },
+    desc: {
+      ru: 'Любит сладкое: +7% к прыжку и +12% сладостей.',
+      en: 'Loves treats: +7% jump and +12% sweets.',
+      es: 'Le encantan los dulces: +7 % de salto y +12 % de dulces.'
     }
   }
+];
+
+/* Имена, которые игра предлагает по умолчанию */
+const CAT_NAMES = {
+  ru: ['Барсик', 'Мурзик', 'Пушок', 'Снежок', 'Рыжик', 'Тишка', 'Кексик', 'Зефирка', 'Печенька', 'Сметанка', 'Лапка', 'Крошка', 'Мармеладка', 'Бублик', 'Плюшка', 'Вафелька'],
+  en: ['Whiskers', 'Mittens', 'Cookie', 'Muffin', 'Peaches', 'Biscuit', 'Cupcake', 'Sprinkle', 'Toffee', 'Waffle', 'Mochi', 'Dumpling', 'Peanut', 'Crumbs', 'Nugget', 'Pudding'],
+  es: ['Bigotes', 'Calcetín', 'Galleta', 'Muffin', 'Churro', 'Bizcocho', 'Nube', 'Canela', 'Chispa', 'Trufa', 'Tostada', 'Bombón', 'Pipo', 'Patata', 'Coco', 'Fresa']
+};
+
+/* Старые питомцы — только для переноса прогресса из первой версии */
+const LEGACY_PETS = [
+  { id: 'milk', defaultSkin: 'grey', name: { ru: 'Молоко', en: 'Milk', es: 'Leche' } },
+  { id: 'pudding', defaultSkin: 'ginger', name: { ru: 'Пудинг', en: 'Pudding', es: 'Flan' } },
+  { id: 'eclair', defaultSkin: 'white', name: { ru: 'Эклер', en: 'Éclair', es: 'Eclair' } },
+  { id: 'marmalade', defaultSkin: 'pink', name: { ru: 'Мармелад', en: 'Marmalade', es: 'Mermelada' } },
+  { id: 'nochka', defaultSkin: 'night', name: { ru: 'Ночка', en: 'Midnight', es: 'Noche' } }
 ];
 
 const ICINGS = [
@@ -361,10 +455,10 @@ const ICINGS = [
 
 const SPRINKLE_COLORS = ['#ffffff', '#ffe066', '#ff6f9d', '#5ecbc0', '#8f7bff', '#ff9d5c'];
 const SWEET_TYPES = {
-  candy:   { value: 1, r: 14, color: '#ff7fa8' },
-  lollipop:{ value: 2, r: 15, color: '#7fd8cf' },
-  macaron: { value: 3, r: 15, color: '#c9b6ff' },
-  donut:   { value: 5, r: 16, color: '#ffb36b' }
+  candy:    { value: 1, r: 14, color: '#ff7fa8' },
+  lollipop: { value: 2, r: 15, color: '#7fd8cf' },
+  macaron:  { value: 3, r: 15, color: '#c9b6ff' },
+  donut:    { value: 5, r: 16, color: '#ffb36b' }
 };
 
 const STAGES = [

@@ -21,17 +21,54 @@ const START_X = 120;
 const START_PLAT_Y = 420;
 const LIVES_MAX = 3;
 
+const BUFF_TIME = 15;
+const SLIP_TIME = 0.85;
+const SLIP_JUMP_AT = 0.3;
+const CHAIR_BOUNCE_V = 840;
+const CHAIR_AIR_K = 0.30;
+const TABLE_W = 96, TABLE_H = 112;
+const CHAIR_W = 56, CHAIR_SEAT = 42;
+const CUP_W = 36, CUP_H = 40;
+const PEEL_W = 46, PEEL_H = 16;
+
 /* ---------------- ПРОФИЛЬ ---------------- */
 const LS_KEY = 'cat-cakes-runner-v1';
+const CAT_NAME_MAX = 16;
 
-function makeDefaultProfile() {
-  const pets = {};
-  PETS.forEach(p => { pets[p.id] = { owned: p.cost === 0, skin: p.defaultSkin }; });
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function locFor(obj, lang) { return (obj && (obj[lang] || obj.ru)) || ''; }
+function cleanCatName(s) {
+  return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, CAT_NAME_MAX);
+}
+function randomCatName(lang) {
+  const list = CAT_NAMES[lang] || CAT_NAMES.ru;
+  return list[(Math.random() * list.length) | 0];
+}
+function traitOf(cat) {
+  const tr = cat && CAT_TRAITS.find(x => x.id === cat.trait);
+  return tr || CAT_TRAITS[0];
+}
+function defaultCatName(lang) {
+  return (I18N[lang] && I18N[lang].pets && I18N[lang].pets.defaultCatName) || I18N.ru.pets.defaultCatName;
+}
+function makeCat(o, lang) {
+  const tr = CAT_TRAITS.some(x => x.id === o.trait) ? o.trait : 'classic';
   return {
+    id: String(o.id || 'cat'),
+    name: cleanCatName(o.name) || randomCatName(lang),
+    skin: SKINS[o.skin] ? o.skin : 'grey',
+    trait: tr
+  };
+}
+function makeDefaultProfile() {
+  return {
+    v: 2,
     lang: 'ru',
     sweets: 15,
-    activePet: 'milk',
-    pets,
+    cats: [makeCat({ id: 'milk', name: defaultCatName('ru'), skin: 'grey', trait: 'classic' }, 'ru')],
+    activeCat: 'milk',
     upgrades: { speed: 0, jump: 0, magnet: 0 },
     xp: 0,
     best: 0,
@@ -45,27 +82,46 @@ function loadProfile() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { saved = null; }
   if (!saved || typeof saved !== 'object') return def;
-  const p = Object.assign({}, def, saved);
+  const p = def;
+  p.lang = I18N[saved.lang] ? saved.lang : 'ru';
+  p.sweets = Math.max(0, Number(saved.sweets) || 0);
+  p.xp = Math.max(0, Number(saved.xp) || 0);
+  p.best = Math.max(0, Number(saved.best) || 0);
+  p.bestSweets = Math.max(0, Number(saved.bestSweets) || 0);
+  p.sound = saved.sound !== false;
   p.upgrades = Object.assign({}, def.upgrades, saved.upgrades || {});
-  p.pets = p.pets && typeof p.pets === 'object' ? p.pets : {};
-  PETS.forEach(pet => {
-    const s = p.pets[pet.id] || {};
-    p.pets[pet.id] = {
-      owned: pet.cost === 0 ? true : !!s.owned,
-      skin: SKINS[s.skin] ? s.skin : pet.defaultSkin
-    };
-  });
-  if (!p.pets[p.activePet] || !p.pets[p.activePet].owned) p.activePet = 'milk';
-  if (!I18N[p.lang]) p.lang = 'ru';
-  p.sweets = Math.max(0, Number(p.sweets) || 0);
-  p.xp = Math.max(0, Number(p.xp) || 0);
-  p.best = Math.max(0, Number(p.best) || 0);
-  p.bestSweets = Math.max(0, Number(p.bestSweets) || 0);
   UPGRADES.forEach(u => {
-    const lv = Number(p.upgrades[u.id]) || 0;
-    p.upgrades[u.id] = clamp(Math.floor(lv), 0, u.max);
+    p.upgrades[u.id] = clamp(Math.floor(Number(p.upgrades[u.id]) || 0), 0, u.max);
   });
-  p.sound = p.sound !== false;
+
+  // Котята: новый формат (v2) или перенос из старой версии со списком питомцев
+  let cats = [];
+  if (Array.isArray(saved.cats) && saved.cats.length) {
+    const used = {};
+    saved.cats.forEach((c, i) => {
+      if (!c || typeof c !== 'object') return;
+      let id = typeof c.id === 'string' && c.id ? c.id.slice(0, 40) : 'cat' + i + '-' + Math.random().toString(36).slice(2, 6);
+      if (used[id]) id = id + '-' + i;
+      used[id] = true;
+      cats.push(makeCat({ id, name: c.name, skin: c.skin, trait: c.trait }, p.lang));
+    });
+  } else if (saved.pets && typeof saved.pets === 'object') {
+    const traitMap = { milk: 'classic', pudding: 'racer', eclair: 'jumper', marmalade: 'lucky', nochka: 'allround' };
+    LEGACY_PETS.forEach(lp => {
+      const s = saved.pets[lp.id];
+      if (lp.id !== 'milk' && !(s && s.owned)) return;
+      cats.push(makeCat({
+        id: lp.id,
+        name: locFor(lp.name, p.lang),
+        skin: (s && s.skin) || lp.defaultSkin,
+        trait: traitMap[lp.id] || 'classic'
+      }, p.lang));
+    });
+  }
+  if (!cats.length) cats = [makeCat({ id: 'milk', name: defaultCatName(p.lang), skin: 'grey', trait: 'classic' }, p.lang)];
+  p.cats = cats;
+  const wantActive = saved.activeCat || saved.activePet;
+  p.activeCat = cats.some(c => c.id === wantActive) ? wantActive : cats[0].id;
   return p;
 }
 
@@ -83,10 +139,8 @@ function t(key, vars) {
   if (vars) s = String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
   return s;
 }
-const petName = pet => pet.name[profile.lang] || pet.name.ru;
-const petDesc = pet => pet.desc[profile.lang] || pet.desc.ru;
-const skinName = skin => skin.name[profile.lang] || skin.name.ru;
-function loc(obj) { return obj[profile.lang] || obj.ru; }
+const skinName = skin => locFor(skin.name, profile.lang);
+function loc(obj) { return locFor(obj, profile.lang); }
 
 /* ---------------- УРОВЕНЬ И ХАРАКТЕРИСТИКИ ---------------- */
 function xpNeed(level) { return 50 + (level - 1) * 35; }
@@ -101,22 +155,37 @@ function stageOf(level) {
   return st;
 }
 function upgradeCost(def, lvl) { return def.base + lvl * def.step; }
-function getPet(id) { return PETS.find(p => p.id === id) || PETS[0]; }
+function adoptCost() { return 60 + 50 * Math.max(0, profile.cats.length - 1); }
+function getActiveCat() {
+  return profile.cats.find(c => c.id === profile.activeCat) || profile.cats[0];
+}
+function activeSkinId() {
+  const c = getActiveCat();
+  return c && SKINS[c.skin] ? c.skin : 'grey';
+}
+function rollTrait() {
+  const pool = CAT_TRAITS.filter(x => x.weight > 0);
+  const total = pool.reduce((s, x) => s + x.weight, 0);
+  let r = Math.random() * total;
+  for (const x of pool) { r -= x.weight; if (r <= 0) return x.id; }
+  return pool[0].id;
+}
 
 function effectiveStats(upOverrides) {
-  const pet = getPet(profile.activePet);
+  const cat = getActiveCat();
+  const tr = traitOf(cat);
   const up = upOverrides || profile.upgrades;
-  const speedMul = pet.base.speed * (1 + up.speed * 0.042);
-  const jumpMul = pet.base.jump * (1 + up.jump * 0.035);
+  const speedMul = tr.base.speed * (1 + up.speed * 0.042);
+  const jumpMul = tr.base.jump * (1 + up.jump * 0.035);
   const speed = BASE_SPEED * speedMul;
   const jumpV = BASE_JUMP * jumpMul;
   const airTime = 2 * jumpV / GRAV;
   const reachPx = speed * airTime;
   const magnet = 30 + up.magnet * 11;
-  const luck = pet.base.luck;
+  const luck = tr.base.luck;
   const lvl = levelInfo(profile.xp);
   return {
-    pet, level: lvl.level, speedMul, jumpMul, speed, jumpV,
+    cat, trait: tr, level: lvl.level, speedMul, jumpMul, speed, jumpV,
     reachM: reachPx / PX_PER_M,
     kmh: speed / PX_PER_M * 3.6,
     magnet,
@@ -165,6 +234,10 @@ function sfxHurt() { ensureAudio(); tone(360, 0.28, 'sawtooth', 0.09, 0, 110); }
 function sfxBuy() { ensureAudio(); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, 'triangle', 0.09, i * 0.06)); }
 function sfxLevelUp() { ensureAudio(); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.2, 'sine', 0.1, i * 0.08)); }
 function sfxGameOver() { ensureAudio(); [440, 392, 330, 262].forEach((f, i) => tone(f, 0.26, 'triangle', 0.1, i * 0.13)); }
+function sfxBuff() { ensureAudio(); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.055)); }
+function sfxSlip() { ensureAudio(); tone(760, 0.32, 'sine', 0.085, 0, 210); }
+function sfxSpring() { ensureAudio(); tone(320, 0.16, 'triangle', 0.1, 0, 900); }
+function sfxCrash() { ensureAudio(); tone(190, 0.22, 'square', 0.07, 0, 70); tone(120, 0.2, 'sawtooth', 0.06, 0.03, 60); }
 
 /* ---------------- РИСОВАНИЕ: БАЗА ---------------- */
 function rr(c, x, y, w, h, r) {
@@ -202,7 +275,8 @@ function drawCat(c, cx, footY, scale, skin, o) {
 
   c.save();
   c.translate(cx, footY);
-  c.scale(scale, scale);
+  if (o.rot) c.rotate(o.rot);
+  c.scale(scale * (o.squashX || 1), scale * (o.squashY || 1));
   c.lineJoin = 'round';
   c.lineCap = 'round';
 
@@ -415,6 +489,20 @@ function drawCat(c, cx, footY, scale, skin, o) {
     c.fillStyle = '#8f7bff'; c.beginPath(); c.arc(hx + 5, hy - 22, 1.7, 0, 6.283); c.fill();
   }
 
+  // звёздочки-кружки над головой, пока котик скользит на кожуре
+  if (o.slip > 0) {
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      const a = t * 7 + i * 2.094;
+      const px = hx + Math.cos(a) * 21;
+      const py = hy - 29 + Math.sin(a) * 5.5;
+      c.fillStyle = '#ffd166';
+      starPath(c, px, py, 4.8, 2.3, 5);
+      c.fill();
+      c.strokeStyle = ole; c.lineWidth = 1.2; c.stroke();
+    }
+  }
+
   c.restore();
 }
 
@@ -530,51 +618,257 @@ function drawSweet(c, sx, sy, type, time, phase) {
   c.restore();
 }
 
-/* ---------------- РИСОВАНИЕ: ПРЕПЯТСТВИЕ-КАПКЕЙК ---------------- */
-function drawObstacle(c, sx, baseY, w, h, wob, hit) {
-  if (hit) return;
+/* ---------------- РИСОВАНИЕ: КЕКСИК-БОНУС ×2 ---------------- */
+function drawCupcakeBonus(c, sx, baseY, w, h, wob) {
   const ole = '#3b2a45';
+  const cx = sx + w / 2;
   c.save();
-  c.translate(sx + w / 2, baseY);
-  c.rotate(Math.sin(wob) * 0.04);
+  c.translate(cx, baseY);
+  c.rotate(Math.sin(wob) * 0.05);
   c.lineJoin = 'round'; c.lineCap = 'round';
-  const bw = 34, bh = 20;
+
+  // золотое сияние
+  const glow = c.createRadialGradient(0, -40, 4, 0, -40, 66);
+  glow.addColorStop(0, 'rgba(255,225,120,.62)');
+  glow.addColorStop(1, 'rgba(255,225,120,0)');
+  c.fillStyle = glow;
+  c.beginPath(); c.arc(0, -40, 66, 0, 6.283); c.fill();
+
+  // тень
+  c.fillStyle = 'rgba(59,42,69,.15)';
+  c.beginPath(); c.ellipse(0, 2, 20, 5, 0, 0, 6.283); c.fill();
+
+  const bw = 34, bh = 22;
   // обёртка
   c.beginPath();
   c.moveTo(-bw / 2, 0); c.lineTo(bw / 2, 0); c.lineTo(bw / 2 - 4, -bh); c.lineTo(-bw / 2 + 4, -bh); c.closePath();
   c.fillStyle = '#7fd8cf'; c.fill();
   c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
-  // полосочки на обёртке
   c.strokeStyle = '#fff'; c.lineWidth = 2.4;
-  c.beginPath(); c.moveTo(-8, -2); c.lineTo(-5, -bh + 2); c.moveTo(0, -2); c.lineTo(0, -bh + 2); c.moveTo(8, -2); c.lineTo(5, -bh + 2); c.stroke();
-  // верхушка
   c.beginPath();
-  c.moveTo(-bw / 2 + 2, -bh + 1);
-  c.quadraticCurveTo(-bw / 2 - 4, -bh - 10, -9, -bh - 11);
-  c.quadraticCurveTo(-6, -bh - 19, 2, -bh - 16);
-  c.quadraticCurveTo(10, -bh - 20, 12, -bh - 11);
-  c.quadraticCurveTo(bw / 2 + 5, -bh - 8, bw / 2 - 2, -bh + 1);
-  c.closePath();
-  c.fillStyle = '#f6cf9a'; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
-  // шоколадные капельки
-  c.fillStyle = '#8a5a3c';
-  [[-7, -bh - 6], [4, -bh - 9], [9, -bh - 4]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 6.283); c.fill(); });
-  // сердитые глазки
-  c.strokeStyle = '#3b2a45'; c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(-9, -bh - 2.5); c.lineTo(-4, -bh - 0.8);
-  c.moveTo(9, -bh - 2.5); c.lineTo(4, -bh - 0.8);
+  c.moveTo(-8, -2); c.lineTo(-5, -bh + 2);
+  c.moveTo(0, -2); c.lineTo(0, -bh + 2);
+  c.moveTo(8, -2); c.lineTo(5, -bh + 2);
   c.stroke();
-  c.fillStyle = '#3b2a45';
-  c.beginPath(); c.arc(-6.5, -bh + 0.5, 1.6, 0, 6.283); c.fill();
-  c.beginPath(); c.arc(6.5, -bh + 0.5, 1.6, 0, 6.283); c.fill();
+
+  // крем-шапочка
+  c.beginPath();
+  c.moveTo(-bw / 2 + 1, -bh + 1);
+  c.quadraticCurveTo(-bw / 2 - 5, -bh - 10, -8, -bh - 12);
+  c.quadraticCurveTo(-7, -bh - 21, 1, -bh - 19);
+  c.quadraticCurveTo(10, -bh - 22, 12, -bh - 12);
+  c.quadraticCurveTo(bw / 2 + 5, -bh - 8, bw / 2 - 1, -bh + 1);
+  c.closePath();
+  c.fillStyle = '#ffd9e8'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
+
+  // глазки-бусинки, улыбка и румянец
+  c.fillStyle = ole;
+  c.beginPath(); c.arc(-6.5, -bh - 4, 1.7, 0, 6.283); c.fill();
+  c.beginPath(); c.arc(6.5, -bh - 4, 1.7, 0, 6.283); c.fill();
+  c.strokeStyle = ole; c.lineWidth = 1.6;
+  c.beginPath(); c.arc(0, -bh - 3.5, 3.4, 0.25, Math.PI - 0.25); c.stroke();
+  c.fillStyle = 'rgba(255,120,150,.5)';
+  c.beginPath(); c.ellipse(-11, -bh - 1.5, 3, 2, 0, 0, 6.283); c.fill();
+  c.beginPath(); c.ellipse(11, -bh - 1.5, 3, 2, 0, 0, 6.283); c.fill();
+
   // вишенка
-  c.beginPath(); c.arc(1, -bh - 22, 6, 0, 6.283); c.fillStyle = '#ff5c7c'; c.fill(); c.strokeStyle = ole; c.lineWidth = 2.2; c.stroke();
-  c.beginPath(); c.arc(-1, -bh - 24, 1.8, 0, 6.283); c.fillStyle = 'rgba(255,255,255,.75)'; c.fill();
+  c.beginPath(); c.arc(1, -bh - 25, 5.6, 0, 6.283);
+  c.fillStyle = '#ff5c7c'; c.fill(); c.strokeStyle = ole; c.lineWidth = 2.2; c.stroke();
+  c.beginPath(); c.arc(-1, -bh - 27, 1.7, 0, 6.283); c.fillStyle = 'rgba(255,255,255,.8)'; c.fill();
   c.strokeStyle = '#4f7a3a'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(1, -bh - 27); c.quadraticCurveTo(4, -bh - 33, 8, -bh - 31); c.stroke();
+  c.beginPath(); c.moveTo(1, -bh - 30); c.quadraticCurveTo(4, -bh - 36, 8, -bh - 34); c.stroke();
+
+  // бейдж ×2
+  const bob = Math.sin(wob * 1.3) * 2;
+  c.save();
+  c.translate(21, -66 + bob);
+  c.rotate(0.12);
+  c.fillStyle = '#ffd166'; c.strokeStyle = ole; c.lineWidth = 2.4;
+  c.beginPath(); c.arc(0, 0, 15, 0, 6.283); c.fill(); c.stroke();
+  c.fillStyle = ole;
+  c.font = '900 14px Nunito, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('×2', 0, 1);
   c.restore();
+
+  c.restore();
+}
+
+/* ---------------- РИСОВАНИЕ: БАНАНОВАЯ КОЖУРА ---------------- */
+function drawBanana(c, sx, baseY, w, time) {
+  const ole = '#3b2a45';
+  const cx = sx + w / 2;
+  c.save();
+  c.translate(cx, baseY);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  c.fillStyle = 'rgba(59,42,69,.15)';
+  c.beginPath(); c.ellipse(0, 2, 22, 5, 0, 0, 6.283); c.fill();
+
+  function flap(x0, y0, cpx, cpy, x1, y1) {
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cpx, cpy, x1, y1);
+    c.strokeStyle = ole; c.lineWidth = 10; c.stroke();
+    c.strokeStyle = '#ffd94a'; c.lineWidth = 6.2; c.stroke();
+    c.beginPath(); c.arc(x1, y1, 3.4, 0, 6.283);
+    c.fillStyle = '#8a5a2b'; c.fill();
+    c.strokeStyle = ole; c.lineWidth = 1.6; c.stroke();
+  }
+  // три отогнутых лепестка кожуры
+  flap(-4, -5, -13, -10, -21, -18);
+  flap(0, -6, -3, -17, 3, -26);
+  flap(4, -5, 13, -9, 20, -15);
+
+  // лежащая серединка кожуры
+  c.beginPath();
+  c.moveTo(-23, -2);
+  c.quadraticCurveTo(-11, -12, 0, -7);
+  c.quadraticCurveTo(11, -12, 23, -2);
+  c.quadraticCurveTo(11, 2, 0, 0);
+  c.quadraticCurveTo(-11, 2, -23, -2);
+  c.closePath();
+  c.fillStyle = '#ffd94a'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-13, -4.5); c.quadraticCurveTo(-6, -8, 0, -5.5); c.stroke();
+  c.restore();
+}
+
+/* ---------------- РИСОВАНИЕ: СТУЛ-ТРАМПЛИН ---------------- */
+function drawChair(c, sx, baseY, w, anim) {
+  const ole = '#3b2a45';
+  const cx = sx + w / 2;
+  c.save();
+  c.translate(cx, baseY);
+  const bounce = Math.min(0.28, anim || 0);
+  const sq = 1 - bounce * 0.55;
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  // тень
+  c.fillStyle = 'rgba(59,42,69,.15)';
+  c.beginPath(); c.ellipse(0, 2, 28, 5.5, 0, 0, 6.283); c.fill();
+
+  // спинка слева
+  rr(c, -27, -64 * sq, 13, 36 * sq, 6);
+  c.fillStyle = '#8fe3cf'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(-23.5, -56 * sq); c.lineTo(-17.5, -56 * sq);
+  c.moveTo(-23.5, -47 * sq); c.lineTo(-17.5, -47 * sq);
+  c.stroke();
+
+  // ножки
+  c.fillStyle = '#58b7a6'; c.strokeStyle = ole; c.lineWidth = 2.4;
+  rr(c, -22, -34, 9, 34, 3); c.fill(); c.stroke();
+  rr(c, 13, -34, 9, 34, 3); c.fill(); c.stroke();
+
+  // сиденье
+  const seatY = -CHAIR_SEAT + (1 - sq) * 30;
+  rr(c, -28, seatY, 56, 12, 6);
+  c.fillStyle = '#8fe3cf'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.6; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(-20, seatY + 4); c.lineTo(-6, seatY + 4); c.stroke();
+  c.fillStyle = '#ffe066';
+  starPath(c, 12, seatY + 6, 4.2, 2, 5); c.fill();
+  c.strokeStyle = ole; c.lineWidth = 1.2; c.stroke();
+
+  // искорки при отскоке
+  if (bounce > 0.02) {
+    c.globalAlpha = Math.min(1, bounce / 0.2);
+    c.fillStyle = '#ffe066'; c.strokeStyle = ole; c.lineWidth = 1.4;
+    [[-30, -52], [30, -46], [24, -70]].forEach(q => {
+      starPath(c, q[0], q[1], 5, 2.3, 4); c.fill(); c.stroke();
+    });
+  }
+  c.restore();
+}
+
+/* ---------------- РИСОВАНИЕ: СТОЛ (НЕ ПЕРЕПРЫГНУТЬ) ---------------- */
+function drawTable(c, sx, baseY, w, h, time) {
+  const ole = '#3b2a45';
+  c.save();
+  c.translate(sx, baseY);
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  const W = w;
+  // тень
+  c.fillStyle = 'rgba(59,42,69,.16)';
+  c.beginPath(); c.ellipse(W / 2, 2, 54, 6, 0, 0, 6.283); c.fill();
+
+  // задняя перекладина
+  c.fillStyle = '#b97b46'; c.strokeStyle = ole; c.lineWidth = 2.4;
+  rr(c, 14, -34, W - 28, 8, 3); c.fill(); c.stroke();
+
+  // ножки
+  c.fillStyle = '#c98a51'; c.strokeStyle = ole; c.lineWidth = 2.6;
+  rr(c, 12, -76, 11, 76, 4); c.fill(); c.stroke();
+  rr(c, W - 23, -76, 11, 76, 4); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(16, -68); c.lineTo(16, -10); c.stroke();
+  c.beginPath(); c.moveTo(W - 19, -68); c.lineTo(W - 19, -10); c.stroke();
+
+  // скатерть-фартук
+  const ay = -88;
+  c.beginPath();
+  c.moveTo(6, ay);
+  c.lineTo(W - 6, ay);
+  c.lineTo(W - 6, ay + 14);
+  for (let i = 0; i < 5; i++) {
+    const x1 = W - 6 - (i + 0.5) * ((W - 12) / 5);
+    c.quadraticCurveTo(x1 + 4, ay + 27, x1 - (W - 12) / 10, ay + 14);
+  }
+  c.lineTo(6, ay + 14);
+  c.closePath();
+  c.fillStyle = '#ffd0e2'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.4; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    const lx = 18 + i * 20;
+    c.beginPath(); c.moveTo(lx, ay + 4); c.lineTo(lx, ay + 14); c.stroke();
+  }
+
+  // столешница
+  rr(c, 0, -h, W, 17, 7);
+  c.fillStyle = '#e0a061'; c.fill();
+  c.strokeStyle = ole; c.lineWidth = 2.8; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.4;
+  c.beginPath(); c.moveTo(10, -h + 5); c.lineTo(44, -h + 5); c.stroke();
+  rr(c, 0, -h + 12, W, 5, 2.5);
+  c.fillStyle = 'rgba(140,84,40,.35)'; c.fill();
+
+  // маленький тортик на столе
+  const ty = -h;
+  c.fillStyle = '#fff'; c.strokeStyle = ole; c.lineWidth = 1.8;
+  c.beginPath(); c.ellipse(10, ty - 1, 14, 3.4, 0, 0, 6.283); c.fill(); c.stroke();
+  rr(c, 0, ty - 15, 20, 14, 4);
+  c.fillStyle = '#f6d79f'; c.fill(); c.stroke();
+  rr(c, -1, ty - 21, 22, 8, 4);
+  c.fillStyle = '#ff9fc5'; c.fill(); c.stroke();
+  c.fillStyle = '#ff5c7c';
+  c.beginPath(); c.arc(10, ty - 25, 3.6, 0, 6.283); c.fill(); c.stroke();
+
+  // кружок с восклицательным знаком: стол не перепрыгнуть!
+  c.save();
+  c.translate(W - 15, -62);
+  c.fillStyle = '#fff'; c.strokeStyle = ole; c.lineWidth = 2.2;
+  c.beginPath(); c.arc(0, 0, 11, 0, 6.283); c.fill(); c.stroke();
+  c.fillStyle = '#e0486f';
+  c.font = '900 16px Nunito, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('!', 0, 1);
+  c.restore();
+
+  c.restore();
+}
+
+/* ---------------- РИСОВАНИЕ: ПРЕДМЕТ НА ПЛАТФОРМЕ ---------------- */
+function drawProp(c, p, cam, time) {
+  if (p.hit) return;
+  const sx = p.x - cam;
+  if (sx + p.w < -60 || sx > VIEW_W + 60) return;
+  if (p.kind === 'cupcake') drawCupcakeBonus(c, sx, p.y, p.w, p.h, p.wob + time * 2.4);
+  else if (p.kind === 'peel') drawBanana(c, sx, p.y, p.w, p.wob + time);
+  else if (p.kind === 'chair') drawChair(c, sx, p.y, p.w, p.anim);
+  else if (p.kind === 'table') drawTable(c, sx, p.y, p.w, p.h, time);
 }
 
 /* ============================================================
@@ -590,9 +884,10 @@ const game = {
   cameraX: 0,
   cat: { x: START_X, y: START_PLAT_Y, vy: 0, grounded: true, platform: null, phase: 0, coyote: 0 },
   speed: BASE_SPEED, jumpV: BASE_JUMP, magnet: 30, luck: 1, stage: STAGES[0],
-  platforms: [], sweets: [], obstacles: [], particles: [], texts: [],
+  platforms: [], sweets: [], props: [], particles: [], texts: [],
   lastPlat: null, lastSafe: null,
   dist: 0, runSweets: 0, lives: LIVES_MAX, invuln: 0, shake: 0, jumpBuffer: 0,
+  buffX2: 0, slip: 0, chairBoost: false,
   xpGain: 0, levelBefore: 1, runActive: false
 };
 
@@ -629,6 +924,13 @@ function pickSweetType() {
   return 'candy';
 }
 
+let propSeq = 0;
+function addProp(kind, x, y, w, h) {
+  const p = { id: propSeq++, kind, x, y, w, h, hit: false, wob: rand(0, 6.28), cool: 0, anim: 0 };
+  game.props.push(p);
+  return p;
+}
+
 function addNextPlatform() {
   const prev = game.lastPlat;
   const d = Math.max(0, (prev.x + prev.w - START_X) / PX_PER_M);
@@ -646,8 +948,8 @@ function addNextPlatform() {
   const disc = game.jumpV * game.jumpV - 2 * GRAV * dy;
   const tAir = (game.jumpV + Math.sqrt(Math.max(0, disc))) / GRAV;
   const effReach = game.speed * tAir;
-  const frac = rand(0.35 + 0.10 * diff, 0.57 + 0.12 * diff);
-  const gap = clamp(effReach * frac, 52, 250);
+  const frac = rand(0.34 + 0.08 * diff, 0.54 + 0.10 * diff);
+  const gap = clamp(effReach * frac, 52, 240);
   const width = rand(300 - 100 * diff, 370 - 100 * diff);
   const x = prev.x + prev.w + gap;
 
@@ -657,14 +959,49 @@ function addNextPlatform() {
   game.platforms.push(p);
   game.lastPlat = p;
 
-  // препятствие-капкейк (только если на платформе хватает места перепрыгнуть и приземлиться)
-  let obs = null;
-  const reachPx = game.speed * (2 * game.jumpV / GRAV);
-  if (d > 110 && width > reachPx + 65 && Math.random() < 0.22 + 0.24 * diff) {
-    const oxMin = x + 45 + reachPx * 0.3;
-    const oxMax = x + width - reachPx * 0.7 - 12;
-    obs = { x: rand(oxMin, Math.max(oxMin, oxMax)), y: newY, w: 30, h: 36, wob: rand(0, 6.28), hit: false };
-    game.obstacles.push(obs);
+  // Предметы на платформе: стол, стул-трамплин, кексик ×2, банановая кожура
+  const propsOn = [];
+  function putProp(kind, px, w, h) {
+    const pr = addProp(kind, px, newY, w, h);
+    propsOn.push({ kind, cx: px + w / 2, half: w / 2 });
+    return pr;
+  }
+  function isFree(cx, half, margin) {
+    return propsOn.every(q => Math.abs(cx - q.cx) >= half + q.half + margin);
+  }
+  function randPos(minOff, maxOff, w) {
+    const a = x + minOff, b = x + width - maxOff - w;
+    return b < a ? x + (width - w) / 2 : rand(a, b);
+  }
+
+  let tableProp = null;
+  // Стол: высокий, перепрыгнуть нельзя — редкий, но обидный
+  if (d > 150 && width >= 290 && Math.random() < 0.08 + 0.05 * diff) {
+    const tx = randPos(100, 20, TABLE_W);
+    tableProp = putProp('table', tx, TABLE_W, TABLE_H);
+  }
+  // Стул-трамплин: запрыгнул — и он сам подбрасывает
+  if (d > 40 && !tableProp && propsOn.length < 2 && Math.random() < 0.34) {
+    // подбираем место так, чтобы после отскока котик гарантированно приземлился на эту же платформу
+    const chairAirT = (CHAIR_BOUNCE_V + Math.sqrt(CHAIR_BOUNCE_V * CHAIR_BOUNCE_V + 2 * GRAV * CHAIR_SEAT)) / GRAV;
+    const chairDist = game.speed * chairAirT * CHAIR_AIR_K;
+    const cxMin = x + 72;
+    const cxMax = Math.min(x + width - 74 - CHAIR_W, x + width - 65 - chairDist);
+    if (cxMax >= cxMin) {
+      const cx = rand(cxMin, cxMax);
+      if (isFree(cx + CHAIR_W / 2, CHAIR_W / 2, 62)) putProp('chair', cx, CHAIR_W, CHAIR_SEAT);
+    }
+  }
+  // Кексик-бонус ×2 сладостей — пореже
+  let cupcakeProp = null;
+  if (d > 55 && propsOn.length < 2 && Math.random() < 0.15 + 0.08 * diff) {
+    const bx = randPos(72, 72, CUP_W);
+    if (isFree(bx + CUP_W / 2, CUP_W / 2, 58)) cupcakeProp = putProp('cupcake', bx, CUP_W, CUP_H);
+  }
+  // Банановая кожура: на ней котик подскальзывается (не у самого края, чтобы успеть выровняться)
+  if (d > 45 && !tableProp && propsOn.length < 2 && Math.random() < 0.22 + 0.10 * diff) {
+    const bx = randPos(72, 130, PEEL_W);
+    if (isFree(bx + PEEL_W / 2, PEEL_W / 2, 62)) putProp('peel', bx, PEEL_W, PEEL_H);
   }
 
   // сладости на платформе
@@ -673,7 +1010,7 @@ function addNextPlatform() {
   const step = Math.min(52, Math.max(30, (width - 95) / Math.max(1, count - 1)));
   for (let i = 0; i < count; i++) {
     const sx = startX + i * step;
-    if (obs && Math.abs(sx - (obs.x + 15)) < 38) continue;
+    if (tableProp && sx > tableProp.x - 26 && sx < tableProp.x + TABLE_W + 26) continue;
     addSweet(sx, newY - 34, pickSweetType());
   }
 
@@ -687,10 +1024,9 @@ function addNextPlatform() {
       addSweet(sx, sy, i === 1 ? 'lollipop' : 'candy');
     }
   }
-  // дуга над капкейком
-  if (obs) {
-    addSweet(obs.x - 12, newY - 80, 'candy');
-    addSweet(obs.x + 20, newY - 92, 'macaron');
+  // пончик-приз над кексиком
+  if (cupcakeProp) {
+    addSweet(cupcakeProp.x + CUP_W / 2, newY - 92, 'donut');
   }
 }
 
@@ -704,7 +1040,7 @@ function pruneWorld() {
   const cam = game.cameraX;
   while (game.platforms.length > 2 && game.platforms[0].x + game.platforms[0].w < cam - 360) game.platforms.shift();
   game.sweets = game.sweets.filter(s => !s.got && s.x > cam - 120);
-  game.obstacles = game.obstacles.filter(o => !o.hit && o.x + o.w > cam - 160);
+  game.props = game.props.filter(p => !p.hit && p.x + p.w > cam - 180);
 }
 
 /* ---------------- ЧАСТИЦЫ ---------------- */
@@ -754,14 +1090,16 @@ function updateFx(dt) {
 
 /* ---------------- ЗАБЕГ ---------------- */
 function startRun() {
-  if (!profile.pets[profile.activePet] || !profile.pets[profile.activePet].owned) profile.activePet = 'milk';
+  if (!profile.cats.some(c => c.id === profile.activeCat)) profile.activeCat = profile.cats[0].id;
   const st = effectiveStats();
+  closeNameModal();
   game.state = 'playing';
   game.cameraX = 0;
-  game.platforms = []; game.sweets = []; game.obstacles = []; game.particles = []; game.texts = [];
+  game.platforms = []; game.sweets = []; game.props = []; game.particles = []; game.texts = [];
   game.speed = st.speed; game.jumpV = st.jumpV; game.magnet = st.magnet; game.luck = st.luck;
   game.stage = stageOf(st.level);
   game.dist = 0; game.runSweets = 0; game.lives = LIVES_MAX; game.invuln = 0; game.shake = 0; game.jumpBuffer = 0;
+  game.buffX2 = 0; game.slip = 0; game.chairBoost = false;
   game.xpGain = 0; game.levelBefore = st.level; game.runActive = true;
 
   const first = makePlatform(-140, 620, START_PLAT_Y, { style: 0 });
@@ -783,6 +1121,11 @@ function startRun() {
 function doJump() {
   const c = game.cat;
   if (game.state !== 'playing') return;
+  if (game.slip > SLIP_JUMP_AT) {
+    // на кожуре лапки разъезжаются — прыжок случится, как только котик выровняется
+    game.jumpBuffer = Math.max(game.jumpBuffer, game.slip - SLIP_JUMP_AT + 0.035);
+    return;
+  }
   if (c.grounded || c.coyote > 0) {
     c.vy = -game.jumpV;
     c.grounded = false;
@@ -800,38 +1143,87 @@ function doJump() {
 function collectSweet(s) {
   s.got = true;
   const base = SWEET_TYPES[s.type].value;
-  const gain = Math.max(1, Math.round(base * game.luck));
+  const x2 = game.buffX2 > 0;
+  const gain = Math.max(1, Math.round(base * game.luck * (x2 ? 2 : 1)));
   game.runSweets += gain;
   profile.sweets += gain;
   saveProfile();
   updateWallet();
   updateHud();
   sfxCollect(base);
-  addText(s.x, s.y - 12, '+' + gain, SWEET_TYPES[s.type].color);
-  addSparkBurst(s.x, s.y, SWEET_TYPES[s.type].color, 7, 190);
+  addText(s.x, s.y - 12, '+' + gain, x2 ? '#e08a00' : SWEET_TYPES[s.type].color);
+  addSparkBurst(s.x, s.y, x2 ? '#ffd166' : SWEET_TYPES[s.type].color, x2 ? 10 : 7, 190);
 }
 
-function hurt() {
-  if (game.state !== 'playing' || game.invuln > 0) return;
+function activateBuff(c, p) {
+  game.buffX2 = BUFF_TIME;
+  sfxBuff();
+  addText(c.x, c.y - 82, t('fx.x2'), '#e08a00');
+  addSparkBurst(p.x + p.w / 2, p.y - p.h / 2, '#ffd166', 12, 240);
+  addEmojiBurst(c.x, c.y - 30, ['🍰', '✨', '🍬'], 5);
+  updateHud();
+}
+
+function triggerSlip(c, p) {
+  game.slip = SLIP_TIME;
+  sfxSlip();
+  addText(c.x, c.y - 64, t('fx.slip'), '#c2701d');
+  addEmojiBurst(c.x, c.y - 22, ['🍌', '💫'], 4);
+  spawnDust(c.x, c.y, 5);
+}
+
+function bounceOnChair(c, p) {
+  const top = p.y - p.h;
+  c.y = Math.min(c.y, top);
+  c.vy = -CHAIR_BOUNCE_V;
+  c.grounded = false;
+  c.platform = null;
+  c.coyote = 0;
+  game.jumpBuffer = 0;
+  game.chairBoost = true;
+  p.cool = 1.2;
+  p.anim = 0.28;
+  sfxSpring();
+  spawnDust(c.x, c.y, 5);
+  addText(c.x, c.y - 62, t('fx.boing'), '#2aa79b');
+  game.particles.push({ kind: 'star', x: c.x, y: c.y, vx: 0, vy: -50, g: 0, life: 0.35, max: 0.35, size: 7, color: '#ffe066', rot: 0, vr: 5 });
+}
+
+function hurt(reason) {
+  if (game.state !== 'playing') return;
   game.lives--;
-  game.shake = 0.32;
-  sfxHurt();
+  game.shake = 0.34;
   const c = game.cat;
   addSparkBurst(c.x, c.y - 24, '#ff7fa8', 10, 240);
-  addEmojiBurst(c.x, c.y - 26, ['💥', '🍬', '🐾'], 5);
+  if (reason === 'table') {
+    sfxCrash(); sfxHurt();
+    addEmojiBurst(c.x + 18, c.y - 48, ['🍽️', '💥', '😿'], 5);
+    addText(c.x, c.y - 86, '−1 ❤', '#e0486f');
+  } else {
+    sfxHurt();
+    addEmojiBurst(c.x, c.y - 26, ['💥', '🍬', '🐾'], 5);
+  }
   game.invuln = 2.0;
   updateHud();
   if (game.lives <= 0) { endRun(); return; }
+  if (reason === 'table') {
+    // котик спотыкается о стол, но продолжает бег
+    game.slip = 0;
+    game.jumpBuffer = 0;
+    return;
+  }
   // возвращаем котика на последнюю безопасную платформу
   let plat = game.lastSafe;
   if (!plat || game.platforms.indexOf(plat) === -1) plat = game.platforms[0];
-  for (const o of game.obstacles) {
-    if (o.y === plat.y && o.x > plat.x - 20 && o.x < plat.x + plat.w + 20) o.hit = true;
+  for (const p of game.props) {
+    if (p.y === plat.y && p.x > plat.x - 20 && p.x < plat.x + plat.w + 20) p.hit = true;
   }
   c.x = plat.x + plat.w - Math.min(150, plat.w * 0.45);
   c.y = plat.y; c.vy = 0; c.grounded = true; c.platform = plat; c.coyote = 0;
   game.cameraX = c.x - 260;
   game.jumpBuffer = 0;
+  game.slip = 0;
+  game.chairBoost = false;
   pruneWorld();
 }
 
@@ -858,10 +1250,15 @@ function updatePlaying(dt) {
   const c = game.cat;
   if (game.invuln > 0) game.invuln = Math.max(0, game.invuln - dt);
   if (game.shake > 0) game.shake = Math.max(0, game.shake - dt);
+  if (game.buffX2 > 0) game.buffX2 = Math.max(0, game.buffX2 - dt);
+  if (game.slip > 0) game.slip = Math.max(0, game.slip - dt);
 
   const prevX = c.x, prevY = c.y;
-  c.x += game.speed * dt;
-  c.phase += dt * (9 + game.speed / 50);
+  let slipK = 1;
+  if (game.slip > 0) slipK = 0.5 + 0.5 * (1 - clamp(game.slip / 0.35, 0, 1));
+  const airK = game.chairBoost ? CHAIR_AIR_K : 1;
+  c.x += game.speed * slipK * airK * dt;
+  c.phase += dt * (9 + game.speed / 50) * slipK * airK;
 
   if (!c.grounded) {
     c.vy += GRAV * dt;
@@ -878,7 +1275,7 @@ function updatePlaying(dt) {
 
   if (game.jumpBuffer > 0) {
     game.jumpBuffer -= dt;
-    if (c.grounded || c.coyote > 0) doJump();
+    if ((c.grounded || c.coyote > 0) && game.slip <= SLIP_JUMP_AT) doJump();
   }
 
   if (!c.grounded) {
@@ -887,22 +1284,24 @@ function updatePlaying(dt) {
       if (c.x >= plat.x && c.x <= plat.x + plat.w && c.vy >= 0 && prevY <= plat.y + 0.5 && c.y >= plat.y) {
         c.y = plat.y; c.vy = 0; c.grounded = true; c.platform = plat; c.coyote = 0;
         game.lastSafe = plat;
-        if (game.jumpBuffer > 0) { doJump(); }
+        game.chairBoost = false;
+        if (game.jumpBuffer > 0 && game.slip <= SLIP_JUMP_AT) { doJump(); }
         else { spawnDust(c.x, c.y, 5); sfxLand(); }
         break;
       }
       // удар боком о платформу
       if (prevX + CAT_HALF <= plat.x + 2 && c.x + CAT_HALF > plat.x &&
           c.y > plat.y + 9 && c.y - 38 < plat.y + PLAT_H - 6) {
-        hurt();
-        return;
+        hurt('fall');
+        if (game.state !== 'playing') return;
+        break;
       }
     }
   } else if (c.platform) {
     game.lastSafe = c.platform;
   }
 
-  if (c.y > VIEW_H + 90) { hurt(); if (game.state !== 'playing') return; }
+  if (c.y > VIEW_H + 90) { hurt('fall'); if (game.state !== 'playing') return; }
 
   game.cameraX = c.x - 260;
   game.dist = Math.max(game.dist, Math.floor((c.x - START_X) / PX_PER_M));
@@ -927,15 +1326,37 @@ function updatePlaying(dt) {
     if (nd < game.magnet + (SWEET_TYPES[s.type].r || 14) * 0.35) collectSweet(s);
   }
 
-  // столкновение с капкейками
-  if (game.invuln <= 0) {
-    for (const o of game.obstacles) {
-      if (o.hit) continue;
-      if (c.x + CAT_HALF - 3 > o.x && c.x - CAT_HALF + 3 < o.x + o.w && c.y > o.y - o.h + 8) {
-        o.hit = true;
-        hurt();
-        if (game.state !== 'playing') return;
-        break;
+  // предметы на платформах: кексик ×2, кожура, стул, стол
+  for (const p of game.props) {
+    if (p.hit) continue;
+    if (p.cool > 0) p.cool = Math.max(0, p.cool - dt);
+    if (p.anim > 0) p.anim = Math.max(0, p.anim - dt);
+    const top = p.y - p.h;
+    if (p.kind === 'cupcake') {
+      if (c.x + CAT_HALF > p.x - 4 && c.x - CAT_HALF < p.x + p.w + 4 && c.y > top - 8 && c.y - 38 < p.y + 6) {
+        p.hit = true;
+        activateBuff(c, p);
+      }
+    } else if (p.kind === 'peel') {
+      if (c.grounded && c.platform && Math.abs(c.y - p.y) < 2 && game.slip <= 0.25 &&
+          c.x + CAT_HALF > p.x + 3 && c.x - CAT_HALF < p.x + p.w - 3) {
+        p.hit = true;
+        triggerSlip(c, p);
+      }
+    } else if (p.kind === 'chair') {
+      if (p.cool <= 0 && c.vy >= -40 && c.x + CAT_HALF > p.x + 5 && c.x - CAT_HALF < p.x + p.w - 5 &&
+          c.y > top - 10 && c.y - 34 < p.y + 2) {
+        bounceOnChair(c, p);
+      }
+    } else if (p.kind === 'table') {
+      // стол высокий: перепрыгнуть нельзя, удар отнимает жизнь
+      if (c.x + CAT_HALF > p.x + 8 && c.x - CAT_HALF < p.x + p.w - 8 && c.y > p.y - 500) {
+        p.hit = true;
+        if (game.invuln <= 0) {
+          addEmojiBurst(p.x + p.w / 2, p.y - p.h * 0.6, ['🪵', '💥'], 4);
+          hurt('table');
+          if (game.state !== 'playing') return;
+        }
       }
     }
   }
@@ -1221,8 +1642,7 @@ function drawIdleScene(c) {
   drawPlatform(c, IDLE_PLATS[2], 0);
   IDLE_SWEETS.forEach(s => drawSweet(c, s.x, s.y, s.type, game.time, s.phase));
   const st = stageOf(levelInfo(profile.xp).level);
-  const pet = getPet(profile.activePet);
-  const skin = SKINS[profile.pets[profile.activePet] ? profile.pets[profile.activePet].skin : pet.defaultSkin] || SKINS.grey;
+  const skin = SKINS[activeSkinId()] || SKINS.grey;
   drawCat(c, 268, 424, 1.35 * st.scale, skin, {
     t: game.time, phase: game.time * 11, running: true, accessory: st.acc, shadow: true
   });
@@ -1236,20 +1656,20 @@ function drawGameWorld(c) {
     const sx = s.x - cam;
     if (sx > -40 && sx < VIEW_W + 40) drawSweet(c, sx, s.y, s.type, game.time, s.phase);
   }
-  for (const o of game.obstacles) {
-    if (o.hit) continue;
-    drawObstacle(c, o.x - cam, o.y, o.w, o.h, o.wob + game.time * 2.2, o.hit);
-  }
+  for (const p of game.props) drawProp(c, p, cam, game.time);
   // котик
   const cat = game.cat;
-  const skin = SKINS[profile.pets[profile.activePet] ? profile.pets[profile.activePet].skin : getPet(profile.activePet).defaultSkin] || SKINS.grey;
+  const skin = SKINS[activeSkinId()] || SKINS.grey;
   const st = game.stage || STAGES[0];
   let alpha = 1;
   if (game.invuln > 0 && Math.floor(game.invuln * 14) % 2 === 0) alpha = 0.4;
+  const slipping = game.slip > 0;
   c.save();
   c.globalAlpha = alpha;
   drawCat(c, cat.x - cam, cat.y, st.scale, skin, {
-    t: game.time, phase: cat.phase, running: cat.grounded, airborne: !cat.grounded, vy: cat.vy, accessory: st.acc, shadow: true
+    t: game.time, phase: cat.phase, running: cat.grounded, airborne: !cat.grounded, vy: cat.vy, accessory: st.acc, shadow: true,
+    rot: slipping ? Math.sin(game.time * 22) * 0.22 * clamp(game.slip / 0.3, 0, 1) : 0,
+    slip: game.slip
   });
   c.restore();
   drawFx(c, cam);
@@ -1285,14 +1705,17 @@ function updateWallet() {
 function updateHud() {
   $('hudSweets').textContent = game.runSweets;
   $('hudDist').textContent = game.dist;
-  const pet = getPet(profile.activePet);
-  $('hudPetName').textContent = petName(pet);
+  $('hudPetName').textContent = getActiveCat().name;
   $('hudLvl').textContent = levelInfo(profile.xp).level;
   const livesEl = $('hudLives');
   if (livesEl.childElementCount !== LIVES_MAX) {
-    livesEl.innerHTML = Array.from({ length: LIVES_MAX }, () => '<span class="life">🐾</span>').join('');
+    livesEl.innerHTML = Array.from({ length: LIVES_MAX }, () => '<span class="life">❤️</span>').join('');
   }
   Array.from(livesEl.children).forEach((el, i) => el.classList.toggle('lost', i >= game.lives));
+  const buffEl = $('hudBuff');
+  const buffOn = game.state === 'playing' && game.buffX2 > 0;
+  buffEl.classList.toggle('hidden', !buffOn);
+  if (buffOn) $('hudBuffTime').textContent = Math.ceil(game.buffX2) + ' ' + t('secShort');
 }
 
 function renderStatic() {
@@ -1329,8 +1752,8 @@ function homeHTML() {
   const st = effectiveStats();
   const li = levelInfo(profile.xp);
   const stage = stageOf(li.level);
-  const pet = getPet(profile.activePet);
-  const skinId = profile.pets[profile.activePet].skin;
+  const cat = getActiveCat();
+  const skinId = activeSkinId();
   return '' +
     '<div class="home">' +
       '<div class="preview-box">' + previewCanvas(skinId, li.level, 260) + '</div>' +
@@ -1339,7 +1762,7 @@ function homeHTML() {
         '<p class="sub">' + t('home.heroSub') + '</p>' +
         '<div class="home-meta">' +
           '<span class="pill lilac">' + t('home.levelLabel') + ': ' + li.level + '</span>' +
-          '<span class="pill">' + petName(pet) + ' · ' + t('stages.' + stage.key) + '</span>' +
+          '<span class="pill">' + esc(cat.name) + ' · ' + t('stages.' + stage.key) + '</span>' +
           '<span class="pill gold">🏆 ' + t('home.best') + ': ' + profile.best + ' ' + t('mShort') + '</span>' +
         '</div>' +
         '<div class="controls-box">' +
@@ -1351,6 +1774,8 @@ function homeHTML() {
           '<span>' + t('home.tipCollect') + '</span>' +
           '<span>' + t('home.tipUpgrade') + '</span>' +
           '<span>' + t('home.tipPets') + '</span>' +
+          '<span>' + t('home.tipCupcake') + '</span>' +
+          '<span>' + t('home.tipFurniture') + '</span>' +
         '</div>' +
         '<div class="home-actions">' +
           '<button type="button" class="btn btn-primary btn-big" data-act="play">' + t('home.play') + '</button>' +
@@ -1416,37 +1841,52 @@ function upgradesHTML() {
   return html;
 }
 
+function traitBarsHTML(trait) {
+  let bars = '';
+  for (const k of ['speed', 'jump', 'luck']) {
+    let dots = '';
+    for (let i = 1; i <= 5; i++) dots += '<i class="' + (i <= trait.rating[k] ? 'on' : '') + '"></i>';
+    bars += '<div class="bar-row"><span class="lbl">' + t('stats.' + k) + '</span><span class="dots">' + dots + '</span></div>';
+  }
+  return bars;
+}
+
 function petsHTML() {
   const lvl = levelInfo(profile.xp).level;
-  let html = '<div class="section-head"><h2>' + t('pets.title') + '</h2><p class="sub">' + t('pets.sub') + '</p></div><div class="pets-grid">';
-  for (const pet of PETS) {
-    const ps = profile.pets[pet.id];
-    const skinId = ps.skin || pet.defaultSkin;
-    const active = profile.activePet === pet.id && ps.owned;
+  const cost = adoptCost();
+  const can = profile.sweets >= cost;
+  let html = '<div class="section-head"><h2>' + t('pets.title') + '</h2><p class="sub">' + t('pets.sub') + '</p></div>';
+  html += '' +
+    '<div class="adopt-card">' +
+      '<div class="adopt-ico">🐱</div>' +
+      '<div class="adopt-main">' +
+        '<div class="adopt-title">' + t('pets.adoptTitle') + '</div>' +
+        '<div class="adopt-desc">' + t('pets.adoptDesc') + '</div>' +
+      '</div>' +
+      '<div class="adopt-buy">' +
+        '<button type="button" class="btn btn-sm ' + (can ? 'btn-primary' : '') + '" data-act="adopt-open"' + (can ? '' : ' disabled') + '>' + t('pets.adopt', { cost }) + '</button>' +
+        (can ? '' : '<span class="up-poor">' + t('pets.poor', { n: cost - profile.sweets }) + '</span>') +
+      '</div>' +
+    '</div>';
+  html += '<div class="pets-grid">';
+  for (const cat of profile.cats) {
+    const active = profile.activeCat === cat.id;
+    const tr = traitOf(cat);
+    const skinId = SKINS[cat.skin] ? cat.skin : 'grey';
+    const nameEsc = esc(cat.name);
+    const idAttr = esc(cat.id);
     let actions = '';
-    let tag = '';
-    if (ps.owned) {
-      tag = active ? '<span class="pet-tag">' + t('pets.active') + '</span>' : '';
-      if (!active) actions += '<button type="button" class="btn btn-sm btn-primary" data-act="select-pet" data-pet="' + pet.id + '">' + t('pets.choose') + '</button>';
-      actions += '<button type="button" class="btn btn-sm btn-alt" data-act="pet-skins" data-pet="' + pet.id + '">' + t('pets.skinsBtn') + '</button>';
-    } else {
-      const can = profile.sweets >= pet.cost;
-      actions += '<button type="button" class="btn btn-sm ' + (can ? 'btn-primary' : '') + '" data-act="adopt-pet" data-pet="' + pet.id + '"' + (can ? '' : ' disabled') + '>' + t('pets.adopt', { cost: pet.cost }) + '</button>';
-      if (!can) actions += '<span class="up-poor">' + t('pets.poor', { n: pet.cost - profile.sweets }) + '</span>';
-    }
-    let bars = '';
-    for (const k of ['speed', 'jump', 'luck']) {
-      let dots = '';
-      for (let i = 1; i <= 5; i++) dots += '<i class="' + (i <= pet.rating[k] ? 'on' : '') + '"></i>';
-      bars += '<div class="bar-row"><span class="lbl">' + t('stats.' + k) + '</span><span class="dots">' + dots + '</span></div>';
-    }
+    if (!active) actions += '<button type="button" class="btn btn-sm btn-primary" data-act="select-cat" data-cat="' + idAttr + '">' + t('pets.choose') + '</button>';
+    actions += '<button type="button" class="btn btn-sm btn-alt" data-act="rename-cat" data-cat="' + idAttr + '">' + t('pets.rename') + '</button>';
+    actions += '<button type="button" class="btn btn-sm btn-alt" data-act="cat-skins" data-cat="' + idAttr + '">' + t('pets.skinsBtn') + '</button>';
     html += '' +
-      '<div class="pet-card ' + (active ? 'active' : '') + (ps.owned ? '' : ' locked') + '">' +
+      '<div class="pet-card ' + (active ? 'active' : '') + '">' +
         '<div class="pet-thumb"><div class="preview-box">' + previewCanvas(skinId, lvl, 220) + '</div></div>' +
         '<div class="pet-info">' +
-          '<div class="pet-name">' + petName(pet) + tag + '</div>' +
-          '<div class="pet-desc">' + petDesc(pet) + '</div>' +
-          '<div class="bars">' + bars + '</div>' +
+          '<div class="pet-name">' + nameEsc + (active ? '<span class="pet-tag">' + t('pets.active') + '</span>' : '') + '</div>' +
+          '<div class="trait-line"><span class="trait-tag">' + esc(loc(tr.name)) + '</span></div>' +
+          '<div class="pet-desc">' + esc(loc(tr.desc)) + '</div>' +
+          '<div class="bars">' + traitBarsHTML(tr) + '</div>' +
           '<div class="pet-actions">' + actions + '</div>' +
         '</div>' +
       '</div>';
@@ -1456,10 +1896,10 @@ function petsHTML() {
 }
 
 function skinsHTML() {
-  const pet = getPet(profile.activePet);
-  const curSkin = profile.pets[pet.id].skin || pet.defaultSkin;
+  const cat = getActiveCat();
+  const curSkin = activeSkinId();
   const lvl = levelInfo(profile.xp).level;
-  let html = '<div class="section-head"><h2>' + t('skins.title') + '</h2><p class="sub">' + t('skins.sub', { pet: petName(pet) }) + '</p></div><div class="skins-grid">';
+  let html = '<div class="section-head"><h2>' + t('skins.title') + '</h2><p class="sub">' + t('skins.sub', { pet: esc(cat.name) }) + '</p></div><div class="skins-grid">';
   for (const sid of SKIN_ORDER) {
     const sk = SKINS[sid];
     const on = sid === curSkin;
@@ -1494,21 +1934,80 @@ function blurActive() {
 }
 
 function hideOverlays() {
-  ['ovMenu', 'ovPause', 'ovOver'].forEach(id => $(id).classList.add('hidden'));
-  $('hud').classList.remove('hidden');
+  ['ovMenu', 'ovPause', 'ovOver', 'ovName'].forEach(id => $(id).classList.add('hidden'));
 }
 
 function openMenu(tab) {
   blurActive();
+  closeNameModal();
   game.state = 'menu';
   game.runActive = false;
-  game.platforms = []; game.sweets = []; game.obstacles = []; game.particles = []; game.texts = [];
+  game.platforms = []; game.sweets = []; game.props = []; game.particles = []; game.texts = [];
   if (tab) currentTab = tab;
   $('ovPause').classList.add('hidden');
   $('ovOver').classList.add('hidden');
   $('ovMenu').classList.remove('hidden');
   $('hud').classList.add('hidden');
   renderMenu();
+}
+
+/* ---------------- МОДАЛКА ИМЕНИ КОТЁНКА ---------------- */
+let nameModal = null; // { mode: 'adopt' | 'rename', catId }
+
+function closeNameModal() {
+  nameModal = null;
+  $('ovName').classList.add('hidden');
+  blurActive();
+}
+
+function openNameModal(mode, catId) {
+  const isAdopt = mode === 'adopt';
+  nameModal = { mode, catId: catId || null };
+  $('nameEmoji').textContent = isAdopt ? '🐱' : '✏️';
+  $('nameTitle').textContent = isAdopt ? t('pets.nameTitle') : t('pets.renameTitle');
+  $('nameSub').textContent = isAdopt ? t('pets.nameSub', { cost: adoptCost() }) : t('pets.renameSub');
+  $('nameOkBtn').textContent = isAdopt ? t('pets.adoptConfirm') : t('pets.renameSave');
+  $('nameCancelBtn').textContent = t('common.cancel');
+  const inp = $('nameInput');
+  const cat = isAdopt ? null : profile.cats.find(c => c.id === catId);
+  inp.value = cat ? cat.name : '';
+  inp.placeholder = randomCatName(profile.lang);
+  $('ovName').classList.remove('hidden');
+  setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) { /* ignore */ } }, 30);
+}
+
+function submitNameModal() {
+  if (!nameModal) return;
+  const cleaned = cleanCatName($('nameInput').value);
+  if (nameModal.mode === 'adopt') {
+    const cost = adoptCost();
+    if (profile.sweets < cost) { closeNameModal(); renderMenu(); return; }
+    profile.sweets -= cost;
+    const id = 'cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const skin = SKIN_ORDER[(Math.random() * SKIN_ORDER.length) | 0];
+    const cat = makeCat({
+      id,
+      name: cleaned || randomCatName(profile.lang),
+      skin,
+      trait: rollTrait()
+    }, profile.lang);
+    profile.cats.push(cat);
+    profile.activeCat = cat.id;
+    saveProfile();
+    closeNameModal();
+    sfxLevelUp();
+    updateWallet();
+    renderMenu();
+  } else {
+    const cat = profile.cats.find(c => c.id === nameModal.catId);
+    if (cat && cleaned) {
+      cat.name = cleaned;
+      saveProfile();
+    }
+    closeNameModal();
+    sfxClick();
+    renderMenu();
+  }
 }
 
 function pauseGame() {
@@ -1574,31 +2073,24 @@ $('panel').addEventListener('click', e => {
     sfxBuy();
     updateWallet();
     renderMenu();
-  } else if (act === 'select-pet') {
-    const id = btn.dataset.pet;
-    if (profile.pets[id] && profile.pets[id].owned) {
-      profile.activePet = id;
+  } else if (act === 'adopt-open') {
+    if (profile.sweets < adoptCost()) return;
+    openNameModal('adopt', null);
+  } else if (act === 'select-cat') {
+    const id = btn.dataset.cat;
+    if (profile.cats.some(c => c.id === id)) {
+      profile.activeCat = id;
       saveProfile();
       sfxClick();
       renderMenu();
     }
-  } else if (act === 'adopt-pet') {
-    const id = btn.dataset.pet;
-    const pet = getPet(id);
-    const ps = profile.pets[id];
-    if (!ps || ps.owned) return;
-    if (profile.sweets < pet.cost) return;
-    profile.sweets -= pet.cost;
-    ps.owned = true;
-    profile.activePet = id;
-    saveProfile();
-    sfxLevelUp();
-    updateWallet();
-    renderMenu();
-  } else if (act === 'pet-skins') {
-    const id = btn.dataset.pet;
-    if (profile.pets[id] && profile.pets[id].owned) {
-      profile.activePet = id;
+  } else if (act === 'rename-cat') {
+    const id = btn.dataset.cat;
+    if (profile.cats.some(c => c.id === id)) openNameModal('rename', id);
+  } else if (act === 'cat-skins') {
+    const id = btn.dataset.cat;
+    if (profile.cats.some(c => c.id === id)) {
+      profile.activeCat = id;
       saveProfile();
       sfxClick();
       currentTab = 'skins';
@@ -1606,13 +2098,23 @@ $('panel').addEventListener('click', e => {
     }
   } else if (act === 'wear-skin') {
     const sid = btn.dataset.skin;
-    if (SKINS[sid]) {
-      profile.pets[profile.activePet].skin = sid;
+    const cat = getActiveCat();
+    if (SKINS[sid] && cat) {
+      cat.skin = sid;
       saveProfile();
       sfxClick();
       renderMenu();
     }
   }
+});
+
+$('nameForm').addEventListener('submit', e => {
+  e.preventDefault();
+  submitNameModal();
+});
+$('nameCancelBtn').addEventListener('click', () => { sfxClick(); closeNameModal(); });
+$('ovName').addEventListener('click', e => {
+  if (e.target === $('ovName')) { sfxClick(); closeNameModal(); }
 });
 
 $('langSwitch').addEventListener('click', e => {
@@ -1655,6 +2157,12 @@ addEventListener('keydown', e => {
   const k = e.code;
   const isJump = k === 'Space' || k === 'ArrowUp' || k === 'KeyW';
   const activeTag = document.activeElement && document.activeElement.tagName;
+  const typing = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+
+  if (typing || nameModal) {
+    if (k === 'Escape' && nameModal) { e.preventDefault(); closeNameModal(); }
+    return;
+  }
 
   if (isJump) {
     if (game.state === 'playing') { onJumpPress(e); return; }
