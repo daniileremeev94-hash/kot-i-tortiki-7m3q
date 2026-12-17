@@ -183,6 +183,8 @@ button{font-family:inherit}
 }
 .pill.gold{background:#fff3c9}
 .pill.lilac{background:#efe9ff}
+.pill-btn{font-family:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer;background:#eefbf7;transition:transform .12s,box-shadow .12s}
+.pill-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 4px 0 rgba(59,42,69,.16)}
 .controls-box{
   background:#fff;border:2px dashed rgba(59,42,69,.32);border-radius:16px;padding:10px 14px;
   display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:13px;
@@ -226,7 +228,8 @@ button{font-family:inherit}
   width:54px;height:54px;border-radius:18px;border:2.5px solid var(--ink);flex-shrink:0;
   display:flex;align-items:center;justify-content:center;font-size:27px;background:#ffe9f2;
 }
-.up-ico.jump{background:#e4fbf3}
+.up-ico.speed{background:#e4fbf3}
+.up-ico.sweet{background:#ffe9f2}
 .up-ico.magnet{background:#fff1c9}
 .up-main{flex:1;min-width:190px}
 .up-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:16px;margin-bottom:3px}
@@ -322,8 +325,50 @@ button{font-family:inherit}
   box-shadow:inset 0 2px 0 rgba(59,42,69,.06);
 }
 .name-input:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(143,123,255,.25)}
+.name-input.invalid{border-color:#e0486f;background:#fff5f8}
+.name-input.invalid:focus{border-color:#e0486f;box-shadow:0 0 0 3px rgba(224,72,111,.22)}
+.name-err{
+  font-size:13px;font-weight:800;color:#c22c57;background:#ffe9f0;
+  border:2px solid #e0486f;border-radius:12px;padding:6px 12px;line-height:1.35;text-align:center;
+}
 .name-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .name-actions .btn{padding:10px 22px;font-size:15px}
+
+/* ---------- РЕЙТИНГ ---------- */
+.board-me{
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+  background:linear-gradient(135deg,#efe9ff,#e8fbf5);
+  border:2.5px solid var(--ink);border-radius:22px;padding:13px 16px;margin-bottom:14px;
+  box-shadow:4px 5px 0 rgba(59,42,69,.12);
+}
+.board-me-ico{
+  width:50px;height:50px;border-radius:16px;border:2.5px solid var(--ink);background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:25px;flex-shrink:0;
+}
+.board-me-main{flex:1;min-width:170px}
+.board-me-nick{font-weight:900;font-size:18px;line-height:1.2;margin-bottom:5px;overflow-wrap:anywhere}
+.board-me-stats{display:flex;gap:8px;flex-wrap:wrap}
+.board-stat{display:flex;flex-direction:column;gap:1px;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:3px 10px}
+.board-stat span{font-size:10.5px;font-weight:800;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.03em}
+.board-stat b{font-size:13.5px;font-weight:900}
+.board-list{display:flex;flex-direction:column;gap:8px}
+.board-row{
+  display:flex;align-items:center;gap:12px;background:#fff;border:2.5px solid var(--ink);
+  border-radius:18px;padding:8px 14px;box-shadow:3px 4px 0 rgba(59,42,69,.1);font-weight:800;
+}
+.board-row.you{background:linear-gradient(135deg,#fff3c9,#ffe9f3);box-shadow:4px 5px 0 rgba(59,42,69,.16)}
+.board-rank{width:34px;flex-shrink:0;text-align:center;font-weight:900;font-size:15px;color:var(--ink-soft)}
+.board-rank .medal{font-size:21px}
+.board-nick{flex:1;min-width:0;font-weight:900;font-size:15px;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.board-you{font-size:10.5px;background:var(--violet);color:#fff;border-radius:999px;padding:1px 8px;font-weight:800;white-space:nowrap}
+.board-dist{font-weight:900;font-size:16px;white-space:nowrap}
+.board-dist small{font-size:11px;color:var(--ink-soft);font-weight:800}
+.board-empty{
+  background:#fff;border:2.5px dashed rgba(59,42,69,.3);border-radius:22px;padding:24px 16px;
+  text-align:center;font-weight:700;color:var(--ink-soft);
+}
+.board-empty-ico{font-size:40px;margin-bottom:6px}
+.board-empty p{margin:0;font-size:14px}
 
 /* ---------- АДАПТИВ ---------- */
 @media (max-width:720px){
@@ -418,7 +463,21 @@ button{font-family:inherit}
   .name-card{gap:7px}
   .name-form{gap:8px;margin-top:0}
   .name-input{padding:8px 12px;font-size:15px}
+  .name-err{font-size:11.5px;padding:4px 10px}
   .name-actions .btn{padding:8px 18px;font-size:14px}
+  .board-me{padding:8px 12px;margin-bottom:8px;gap:10px;border-radius:18px}
+  .board-me-ico{width:38px;height:38px;font-size:20px;border-radius:12px}
+  .board-me-nick{font-size:15px;margin-bottom:3px}
+  .board-stat{padding:2px 8px;border-radius:10px}
+  .board-stat b{font-size:12px}
+  .board-list{gap:5px}
+  .board-row{padding:5px 10px;gap:8px;border-radius:14px}
+  .board-rank{width:26px;font-size:13px}
+  .board-rank .medal{font-size:17px}
+  .board-nick{font-size:13px}
+  .board-dist{font-size:14px}
+  .board-empty{padding:14px 12px;border-radius:18px}
+  .board-empty-ico{font-size:30px;margin-bottom:2px}
   .over-stats{gap:7px}
   .over-stat{padding:6px 8px}
   .over-stat b{font-size:18px}
