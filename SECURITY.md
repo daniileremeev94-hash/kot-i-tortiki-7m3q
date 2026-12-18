@@ -9,7 +9,7 @@
 | --- | --- |
 | Рейтинг в открытом бакете `textdb.dev` без авторизации: любой мог перезаписать/очистить весь список | Свой API: Cloudflare Worker + KV (`server/leaderboard-worker/`), задеплоен на `https://cat-cakes-leaderboard.daniileremeev94.workers.dev` и прописан в `game/config.js`. Каждый игрок — отдельный ключ `score:<pid>`, чужие записи перезаписать нельзя, рекорд не понижается, есть проверка ника/дистанции, CORS-allowlist и rate-limit. Если очистить `LB_API`, рейтинг станет локальным и без сети. |
 | Шрифты грузились с `fonts.googleapis.com` / `fonts.gstatic.com` (IP посетителя уходил Google) | Шрифты лежат локально в `game/fonts/` (`fonts.css`). Внешних запросов при загрузке страницы нет. |
-| Не было CSP | Добавлен `<meta http-equiv="Content-Security-Policy">`: только свои скрипты/стили/шрифты, сеть — только свой API (`https://*.workers.dev`). |
+| Не было CSP | Добавлен `<meta http-equiv="Content-Security-Policy">`: только свои скрипты/стили/шрифты, сеть — только собственный API (`https://cat-cakes-leaderboard.daniileremeev94.workers.dev`). |
 | Ник вводился без предупреждения | В модалке ника показывается предупреждение не указывать настоящие имя/фамилию (ru/en/es). |
 
 Проверено и осталось в порядке: пользовательские строки (ник, имя котёнка,

@@ -12,4 +12,4 @@ id = "e38826ac83654ac68183629c81104d25"
 
 [vars]
 # Origin'ы, с которых разрешено отправлять рекорды (схема + хост, без пути).
-ALLOWED_ORIGINS = "https://xx-2012-xx.github.io,http://localhost:8080,http://127.0.0.1:8080"
+ALLOWED_ORIGINS = "https://xx-2012-xx.github.io"

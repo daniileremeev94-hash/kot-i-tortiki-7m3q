@@ -12,7 +12,7 @@ origin, формат ника и дистанции, ограничивает ч
 - KV namespace `LB`: `e38826ac83654ac68183629c81104d25` (уже вписан в `wrangler.toml`)
 - Секрет `RL_SALT` установлен (`npx wrangler secret put RL_SALT`)
 - Адрес подключён в `game/config.js` → `LB_API`, CSP в `game/index.html` уже
-  разрешает `https://*.workers.dev`.
+  разрешает именно этот домен Worker'а (и ничего больше).
 
 ## Что нужно
 
