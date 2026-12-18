@@ -1,0 +1,15 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "cat-cakes-leaderboard"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Создайте namespace командой:
+#   npx wrangler kv namespace create LB
+# и вставьте выданный id сюда:
+[[kv_namespaces]]
+binding = "LB"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+# Origin'ы, с которых разрешено отправлять рекорды (схема + хост, без пути).
+ALLOWED_ORIGINS = "https://xx-2012-xx.github.io,http://localhost:8080,http://127.0.0.1:8080"

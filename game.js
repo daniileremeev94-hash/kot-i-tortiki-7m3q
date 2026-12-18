@@ -50,7 +50,12 @@ const BIOME_BLEND = 45;
 const LS_KEY = 'cat-cakes-runner-v1';
 const PROFILE_V = 5;
 const CAT_NAME_MAX = 16;
-const LB_BASE = 'https://textdb.dev/api/data/b2a4ba88-9f9a-4273-b252-72f70618a4f7';
+/* Адрес API рейтинга задаётся в config.js (LB_API). Пусто — локальный режим, без сети. */
+function lbApiBase() {
+  const raw = (window.GAME_CONFIG && typeof window.GAME_CONFIG.LB_API === 'string') ? window.GAME_CONFIG.LB_API.trim() : '';
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s]*)?$/i.test(raw)) return '';
+  return raw.replace(/\/+$/, '');
+}
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -294,9 +299,13 @@ function saveProfile() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(profile)); } catch (e) { /* ignore */ }
 }
 
-/* ---------------- ГЛОБАЛЬНЫЙ РЕЙТИНГ ---------------- */
+/* ---------------- РЕЙТИНГ ----------------
+   Общий рейтинг ходит только в собственный API (config.js → LB_API, см. server/leaderboard-worker).
+   Если API не настроен — локальный режим: рекорд хранится только в профиле на этом устройстве.
+   Никакие данные при этом никуда не отправляются. */
 const LB_TIMEOUT = 9000;
-const rating = { status: 'idle', list: [], error: false, fetchedAt: 0 };
+const LB_API = lbApiBase();
+const rating = { status: 'idle', list: [], error: false, fetchedAt: 0, mode: LB_API ? 'remote' : 'local' };
 
 function sanitizeScores(arr) {
   const out = [];
@@ -326,18 +335,17 @@ function myBoardEntry() {
   if (!profile.nick || profile.best <= 0) return null;
   return { p: profile.pid, n: profile.nick, d: profile.best, t: Date.now() };
 }
+function localBoardList() {
+  const own = myBoardEntry();
+  return own ? [own] : [];
+}
 function lbFetch() {
+  if (!LB_API) return Promise.resolve(localBoardList());
   const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, LB_TIMEOUT) : null;
-  return fetch(LB_BASE + '?t=' + Date.now(), { cache: 'reload', signal: ctrl ? ctrl.signal : undefined })
-    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
-    .then(txt => {
-      // пустой документ (ещё никто не играл) — это просто пустой рейтинг
-      if (!txt || !txt.trim()) return [];
-      let data = null;
-      try { data = JSON.parse(txt); } catch (e) { return []; }
-      return sanitizeScores(data && data.scores);
-    })
+  return fetch(LB_API + '/scores?t=' + Date.now(), { cache: 'reload', headers: { 'accept': 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
+    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(data => sanitizeScores(data && data.scores))
     .finally(() => { if (timer) clearTimeout(timer); });
 }
 function boardRefreshUI() {
@@ -346,6 +354,14 @@ function boardRefreshUI() {
 /* Загрузить рейтинг с сервера; при ошибке оставляем то, что уже есть */
 function loadBoard() {
   if (rating.status === 'loading') return;
+  if (rating.mode === 'local') {
+    rating.status = 'ok';
+    rating.error = false;
+    rating.fetchedAt = Date.now();
+    rating.list = localBoardList();
+    boardRefreshUI();
+    return;
+  }
   rating.status = 'loading';
   boardRefreshUI();
   lbFetch().then(list => {
@@ -362,35 +378,50 @@ function loadBoard() {
     boardRefreshUI();
   });
 }
-/* Отправить свой рекорд (read-modify-write). Ошибки не критичны: попробуем ещё раз позже */
+/* Отправить свой рекорд одной записью. Сервер сам решает, обновлять ли её.
+   Ошибки не критичны: попробуем ещё раз позже. */
 let scoreSending = false, scoreAgain = false;
 function submitScore() {
   const entry = myBoardEntry();
   if (!entry) return;
-  if (rating.status === 'ok') rating.list = mergeOwnScore(rating.list, entry);
-  if (scoreSending) { scoreAgain = true; return; }
-  scoreSending = true;
-  lbFetch().then(list => {
-    const fresh = mergeOwnScore(list, entry);
-    return fetch(LB_BASE, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ v: 1, scores: fresh })
-    }).then(r => { if (!r.ok) throw new Error('http ' + r.status); return fresh; });
-  }).then(fresh => {
+  if (rating.mode === 'local') {
     rating.status = 'ok';
     rating.error = false;
     rating.fetchedAt = Date.now();
-    const own = myBoardEntry();
-    rating.list = own ? mergeOwnScore(sanitizeScores(fresh), own) : sanitizeScores(fresh);
-    checkBoardAchievements();
+    rating.list = localBoardList();
     boardRefreshUI();
-  }).catch(() => {
-    if (rating.status === 'idle') rating.error = true;
-  }).finally(() => {
-    scoreSending = false;
-    if (scoreAgain) { scoreAgain = false; submitScore(); }
-  });
+    return;
+  }
+  if (rating.status === 'ok') rating.list = mergeOwnScore(rating.list, entry);
+  if (scoreSending) { scoreAgain = true; return; }
+  scoreSending = true;
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, LB_TIMEOUT) : null;
+  fetch(LB_API + '/score', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+    body: JSON.stringify({ v: 1, p: entry.p, n: entry.n, d: entry.d }),
+    signal: ctrl ? ctrl.signal : undefined
+  })
+    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(data => {
+      rating.status = 'ok';
+      rating.error = false;
+      rating.fetchedAt = Date.now();
+      const fresh = sanitizeScores(data && data.scores);
+      const own = myBoardEntry();
+      rating.list = own ? mergeOwnScore(fresh, own) : fresh;
+      checkBoardAchievements();
+      boardRefreshUI();
+    })
+    .catch(() => {
+      if (rating.status === 'idle') rating.error = true;
+    })
+    .finally(() => {
+      if (timer) clearTimeout(timer);
+      scoreSending = false;
+      if (scoreAgain) { scoreAgain = false; submitScore(); }
+    });
 }
 
 /* ---------------- ПЕРЕВОДЫ ---------------- */
@@ -468,6 +499,7 @@ function runAchievements(dist, sweets) {
 }
 /* Достижения за мировой рейтинг: топ-3 и топ-1 (засчитываем, когда в рейтинге хотя бы 5 игроков) */
 function checkBoardAchievements() {
+  if (rating.mode !== 'remote') return null;
   const list = rating.list || [];
   const n = list.length;
   const rank = list.findIndex(e => e.p === profile.pid);
@@ -3253,8 +3285,9 @@ function boardHTML() {
   const top = list.slice(0, 10);
   const mine = list.find(e => e.p === profile.pid);
   const myBest = Math.max(profile.best || 0, mine ? mine.d : 0);
-  const loading = rating.status === 'loading' && !list.length;
-  const errored = rating.error && !list.length;
+  const loading = rating.mode === 'remote' && rating.status === 'loading' && !list.length;
+  const errored = rating.mode === 'remote' && rating.error && !list.length;
+  const localNote = '<div class="board-meta">' + t('board.localNote') + '</div>';
 
   let html = '' +
     '<div class="section-head"><h2>' + t('board.title') + '</h2><p class="sub">' + t('board.sub') + '</p></div>' +
@@ -3279,10 +3312,11 @@ function boardHTML() {
     return html + '<div class="board-empty board-err"><div class="board-empty-ico">📡</div><p>' + t('board.error') + '</p><button type="button" class="btn btn-sm btn-primary" data-act="refresh-board">' + t('board.retry') + '</button></div>';
   }
   if (!top.length) {
-    return html + '<div class="board-empty"><div class="board-empty-ico">🏆</div><p>' + t('board.empty') + '</p></div>';
+    return html + (rating.mode === 'local' ? localNote : '') + '<div class="board-empty"><div class="board-empty-ico">🏆</div><p>' + t('board.empty') + '</p></div>';
   }
   const medals = ['🥇', '🥈', '🥉'];
-  html += '<div class="board-meta">' + t('board.players', { n: list.length }) + (rating.error ? ' · ' + t('board.offline') : '') + '</div>';
+  if (rating.mode === 'local') html += localNote;
+  else html += '<div class="board-meta">' + t('board.players', { n: list.length }) + (rating.error ? ' · ' + t('board.offline') : '') + '</div>';
   html += '<div class="board-list">';
   top.forEach((e, i) => {
     const you = e.p === profile.pid;
@@ -3446,6 +3480,12 @@ function openNameModal(mode, catId, opts) {
       inp.value = cat ? cat.name : '';
       inp.placeholder = randomCatName(profile.lang);
     }
+  }
+  const priv = $('namePrivacy');
+  if (priv) {
+    const isNickMode = isNickFirst || isNickEdit;
+    priv.textContent = isNickMode ? t('name.privacy') : '';
+    priv.classList.toggle('hidden', !isNickMode);
   }
   $('nameCancelBtn').textContent = t('common.cancel');
   $('nameCancelBtn').classList.toggle('hidden', isNickFirst);

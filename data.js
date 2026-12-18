@@ -87,7 +87,8 @@ const I18N = {
       nickOk: 'Начать!',
       nickEditTitle: 'Сменить ник',
       nickEditSub: 'Новый ник для рейтинга (2–16 символов).',
-      nickEditOk: 'Сохранить'
+      nickEditOk: 'Сохранить',
+      privacy: 'Ник и рекорд попадут в общий рейтинг и будут видны всем. Не указывай настоящее имя, фамилию или другие личные данные.'
     },
     board: {
       title: 'Рейтинг',
@@ -102,7 +103,8 @@ const I18N = {
       offline: 'Показан последний загруженный рейтинг',
       changeNick: 'Сменить ник',
       you: 'Это ты',
-      noBest: 'Ещё нет рекорда'
+      noBest: 'Ещё нет рекорда',
+      localNote: 'Локальный режим: общий рейтинг не подключён. Рекорд виден только на этом устройстве.'
     },
     skins: {
       title: 'Гардероб котика',
@@ -245,7 +247,8 @@ const I18N = {
       nickOk: 'Start!',
       nickEditTitle: 'Change nickname',
       nickEditSub: 'New nickname for the rating (2–16 characters).',
-      nickEditOk: 'Save'
+      nickEditOk: 'Save',
+      privacy: 'Your nickname and record go to the public rating and are visible to everyone. Do not use your real name or other personal details.'
     },
     board: {
       title: 'Rating',
@@ -260,7 +263,8 @@ const I18N = {
       offline: 'Showing the last loaded rating',
       changeNick: 'Change nickname',
       you: 'That is you',
-      noBest: 'No record yet'
+      noBest: 'No record yet',
+      localNote: 'Local mode: the global rating is not connected. Your record is visible only on this device.'
     },
     skins: {
       title: 'Cat wardrobe',
@@ -403,7 +407,8 @@ const I18N = {
       nickOk: '¡Empezar!',
       nickEditTitle: 'Cambiar apodo',
       nickEditSub: 'Nuevo apodo para el ranking (2–16 caracteres).',
-      nickEditOk: 'Guardar'
+      nickEditOk: 'Guardar',
+      privacy: 'Tu apodo y récord aparecen en el ranking público y los ve todo el mundo. No uses tu nombre real ni otros datos personales.'
     },
     board: {
       title: 'Ranking',
@@ -418,7 +423,8 @@ const I18N = {
       offline: 'Mostrando el último ranking cargado',
       changeNick: 'Cambiar apodo',
       you: 'Eres tú',
-      noBest: 'Aún no hay récord'
+      noBest: 'Aún no hay récord',
+      localNote: 'Modo local: el ranking global no está conectado. Tu récord solo se ve en este dispositivo.'
     },
     skins: {
       title: 'Guardarropa gatuno',
