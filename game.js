@@ -30,7 +30,6 @@ const TABLE_W = 116, TABLE_H = 180;
 const CHAIR_W = 56, CHAIR_SEAT = 60;
 const POUF_W = 80, POUF_H = 34;
 const CUP_W = 36, CUP_H = 40;
-const PEEL_W = 54, PEEL_H = 18;
 /* Облака сахарной ваты — невидимое поле далеко под картой; камера спускается туда при падении */
 const CLOUD_FIELD_Y = 840;
 const CLOUD_Y = CLOUD_FIELD_Y - 16;
@@ -943,69 +942,6 @@ function drawCupcakeBonus(c, sx, baseY, w, h, wob) {
   c.restore();
 }
 
-/* ---------------- РИСОВАНИЕ: БАНАНОВАЯ КОЖУРА ---------------- */
-function drawBanana(c, sx, baseY, w, time) {
-  const ole = '#3b2a45';
-  const cx = sx + w / 2;
-  c.save();
-  c.translate(cx, baseY);
-  c.lineJoin = 'round'; c.lineCap = 'round';
-  // тень
-  c.fillStyle = 'rgba(59,42,69,.2)';
-  c.beginPath(); c.ellipse(0, 2, 29, 6, 0, 0, 6.283); c.fill();
-  // пульсирующее предупреждающее кольцо
-  const pulse = 0.5 + 0.3 * Math.sin(time * 5);
-  c.strokeStyle = 'rgba(255,150,40,' + pulse.toFixed(2) + ')';
-  c.lineWidth = 3;
-  c.beginPath(); c.ellipse(0, 1, 34, 8.5, 0, 0, 6.283); c.stroke();
-
-  // лепестки кожуры с коричневыми кончиками
-  function flap(x0, y0, cpx, cpy, x1, y1, tw) {
-    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cpx, cpy, x1, y1);
-    c.strokeStyle = ole; c.lineWidth = 13 * tw; c.stroke();
-    c.strokeStyle = '#ffd93d'; c.lineWidth = 8.2 * tw; c.stroke();
-    c.strokeStyle = 'rgba(255,250,200,.8)'; c.lineWidth = 2 * tw; c.stroke();
-    c.beginPath(); c.arc(x1, y1, 4.2 * tw, 0, 6.283);
-    c.fillStyle = '#8a5a2b'; c.fill();
-    c.strokeStyle = ole; c.lineWidth = 2; c.stroke();
-  }
-  flap(-7, -6, -20, -14, -30, -24, 0.92);
-  flap(7, -6, 20, -13, 29, -22, 0.92);
-  flap(0, -7, -4, -22, 4, -36, 1.0);
-
-  // серединка кожуры
-  c.beginPath();
-  c.moveTo(-28, -1);
-  c.quadraticCurveTo(-16, -15, 0, -11);
-  c.quadraticCurveTo(16, -15, 28, -1);
-  c.quadraticCurveTo(14, 4, 0, 2);
-  c.quadraticCurveTo(-14, 4, -28, -1);
-  c.closePath();
-  c.fillStyle = '#ffe04f'; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2.8; c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2.6;
-  c.beginPath(); c.moveTo(-18, -4); c.quadraticCurveTo(-9, -10.5, 0, -7.5); c.stroke();
-  c.strokeStyle = 'rgba(180,120,30,.45)'; c.lineWidth = 1.8;
-  c.beginPath(); c.moveTo(-10, 0); c.quadraticCurveTo(0, -2.5, 12, 0); c.stroke();
-  c.fillStyle = '#8a5a2b';
-  [[-6, -12.5], [5, -11.5], [13, -7.5]].forEach(q => { c.beginPath(); c.arc(q[0], q[1], 1.5, 0, 6.283); c.fill(); });
-
-  // предупреждающий треугольник «!»
-  const bob = Math.sin(time * 3.2) * 2.4;
-  c.save();
-  c.translate(21, -42 + bob);
-  c.rotate(0.12);
-  c.fillStyle = '#fff3c9'; c.strokeStyle = ole; c.lineWidth = 2.6;
-  c.beginPath(); c.moveTo(0, -12); c.lineTo(12, 9); c.lineTo(-12, 9); c.closePath();
-  c.fill(); c.stroke();
-  c.fillStyle = '#d9480f';
-  c.font = '900 15px Nunito, sans-serif';
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('!', 0, 3);
-  c.restore();
-  c.restore();
-}
-
 /* ---------------- РИСОВАНИЕ: ПУФИК-ЛЕЖАК (вид с пола на уровне котёнка) ---------------- */
 function drawPouf(c, sx, baseY, w, anim) {
   const ole = '#3b2a45';
@@ -1321,7 +1257,6 @@ function drawProp(c, p, cam, time) {
   const sx = p.x - cam;
   if (sx + p.w < -70 || sx > VIEW_W + 70) return;
   if (p.kind === 'cupcake') { if (!p.hit) drawCupcakeBonus(c, sx, p.y, p.w, p.h, p.wob + time * 2.4); }
-  else if (p.kind === 'peel') { if (!p.hit) drawBanana(c, sx, p.y, p.w, p.wob + time); }
   else if (p.kind === 'pouf') drawPouf(c, sx, p.y, p.w, p.anim);
   else if (p.kind === 'chair') drawChair(c, sx, p.y, p.w, p.anim);
   else if (p.kind === 'table') drawTable(c, sx, p.y, p.w, p.h, time, !!p.vaseGot);
@@ -1416,16 +1351,65 @@ function addNextPlatform() {
   const gap = clamp(effReach * frac, 52, 240);
   const x = prev.x + prev.w + gap;
 
-  // Стол в паре со стулом — редкая широкая платформа-бонус
+  // ---- Геометрия прыжка для расстановки мебели (под текущие скорость и прыжок) ----
+  // Движок интегрирует прыжок полу-неявным Эйлером с шагом кадра, поэтому считаем
+  // траекторию при номинальных 60 fps: так окна взлёта совпадают с реальной игрой.
+  const sp = game.speed, vj = game.jumpV;
+  const DT0 = 1 / 60;
+  const vEff = vj - 0.5 * GRAV * DT0;
+  // X-дистанция до кадра, когда на спуске высота становится <= h
+  const jumpX = h => {
+    const dc = vEff * vEff - 2 * GRAV * h;
+    if (dc <= 0) return 0;
+    const tt = (vEff + Math.sqrt(dc)) / GRAV;
+    const n = Math.max(1, Math.ceil(tt / DT0 - 1e-9));
+    return sp * n * DT0;
+  };
+  // X-дистанция подъёма до высоты h
+  const riseX = h => {
+    const dc = Math.max(0, vEff * vEff - 2 * GRAV * h);
+    return sp * (vEff - Math.sqrt(dc)) / GRAV;
+  };
+  const flatX = jumpX(0); // длина прыжка на той же высоте
+  // крайняя правая точка приземления после прыжка с самого края предыдущей платформы
+  const xL = Math.max(0, flatX - gap);
+
+  // Стол в паре со стулом — широкая платформенно-бонусная секция.
+  // Стул ставим так, чтобы после приземления на платформу (даже в самой правой точке xL)
+  // ещё оставалось окно ~52 px, чтобы прыгнуть на сиденье; со стула — прыжок на стол.
   const wantTable = d > 150 && Math.random() < 0.12 + 0.06 * diff;
   const pairInfo = tablePairInfo();
+  let pair = null;
+  if (wantTable) {
+    const chairOff = Math.max(64, Math.round(xL + jumpX(CHAIR_SEAT) - 4));
+    const tableOff = chairOff + CHAIR_W + pairInfo.gap;
+    // запас справа от стола: чтобы после падения со стола приземлиться на платформу
+    const rightMargin = sp * Math.sqrt(2 * TABLE_H / GRAV) + 40;
+    pair = {
+      chairX: x + chairOff,
+      tableX: x + tableOff,
+      width: Math.ceil(tableOff + TABLE_W + rightMargin + rand(0, 24))
+    };
+  }
+
   // Платформы бывают короткими, средними и длинными
   const wr = Math.random();
   let width;
   if (wr < 0.28) width = rand(215, 295);
   else if (wr < 0.70) width = rand(305, 430);
   else width = rand(470, 700 - 70 * diff);
-  if (wantTable) width = 452 + pairInfo.gap + rand(0, 40);
+  if (pair) width = pair.width;
+
+  // Одиночный стул: окно безопасного прыжка с платформы — от «попасть на сиденье» до «перепрыгнуть»;
+  // последняя безопасная точка взлёта — через запас на реакцию после крайнего приземления (xL + react)
+  let soloChairX = null;
+  if (!pair && d > 40 && Math.random() < 0.24 + 0.05 * diff) {
+    const react = Math.max(40, Math.round(sp * 0.12));
+    const cand = x + xL + react + 10 + riseX(CHAIR_SEAT - 6);
+    const needW = Math.max(cand - x + CHAIR_W + 40, xL + react + flatX + 30);
+    if (width < needW) width = Math.ceil(needW + rand(0, 16));
+    soloChairX = cand;
+  }
 
   let style = (Math.random() * ICINGS.length) | 0;
   if (style === prev.style) style = (style + 1 + ((Math.random() * (ICINGS.length - 1)) | 0)) % ICINGS.length;
@@ -1433,7 +1417,7 @@ function addNextPlatform() {
   game.platforms.push(p);
   game.lastPlat = p;
 
-  // Предметы на платформе: стол в паре со стулом, стул-препятствие, пуфик-трамплин, кексик ×2, банановая кожура
+  // Предметы на платформе: стол в паре со стулом, стул-препятствие, пуфик-трамплин, кексик ×2
   const propsOn = [];
   function putProp(kind, px, w, h) {
     const pr = addProp(kind, px, newY, w, h);
@@ -1450,44 +1434,33 @@ function addNextPlatform() {
   }
 
   let tableProp = null;
-  if (wantTable) {
-    const chairX = x + 72;
-    const tableX = chairX + CHAIR_W + pairInfo.gap;
-    putProp('chair', chairX, CHAIR_W, CHAIR_SEAT);
-    tableProp = putProp('table', tableX, TABLE_W, TABLE_H);
+  if (pair) {
+    putProp('chair', pair.chairX, CHAIR_W, CHAIR_SEAT);
+    tableProp = putProp('table', pair.tableX, TABLE_W, TABLE_H);
     tableProp.vaseGot = false;
   }
 
   if (!tableProp) {
     // Одиночный стул-препятствие: на него можно запрыгнуть или перепрыгнуть, споткнувшись — минус лапка
-    if (d > 40 && propsOn.length < 2 && Math.random() < 0.24 + 0.05 * diff) {
-      const cxMin = x + 84, cxMax = x + width - 100 - CHAIR_W;
-      if (cxMax >= cxMin) {
-        const cx = rand(cxMin, cxMax);
-        if (isFree(cx + CHAIR_W / 2, CHAIR_W / 2, 58)) putProp('chair', cx, CHAIR_W, CHAIR_SEAT);
-      }
+    if (soloChairX !== null) {
+      if (isFree(soloChairX + CHAIR_W / 2, CHAIR_W / 2, 58)) putProp('chair', soloChairX, CHAIR_W, CHAIR_SEAT);
     }
     // Пуфик-трамплин: «буп!» и подбрасывает котика; место подбираем так, чтобы после отскока приземлиться на эту же платформу
     if (d > 35 && propsOn.length < 2 && Math.random() < 0.28) {
       const poufAirT = (POUF_BOUNCE_V + Math.sqrt(POUF_BOUNCE_V * POUF_BOUNCE_V + 2 * GRAV * POUF_H)) / GRAV;
       const poufDist = game.speed * poufAirT * POUF_AIR_K;
-      const pxMin = x + 74;
-      const pxMax = Math.min(x + width - 78 - POUF_W, x + width - 68 - poufDist);
+      const pxMin = x + 104;
+      const pxMax = Math.min(x + width - 96 - POUF_W, x + width - 48 - POUF_W - poufDist);
       if (pxMax >= pxMin) {
         const px = rand(pxMin, pxMax);
-        if (isFree(px + POUF_W / 2, POUF_W / 2, 54)) putProp('pouf', px, POUF_W, POUF_H);
+        if (isFree(px + POUF_W / 2, POUF_W / 2, 96)) putProp('pouf', px, POUF_W, POUF_H);
       }
     }
     // Кексик-бонус ×2 сладостей — пореже
     let cupcakeProp = null;
     if (d > 55 && propsOn.length < 2 && Math.random() < 0.15 + 0.08 * diff) {
-      const bx = randPos(72, 72, CUP_W);
+      const bx = randPos(96, 80, CUP_W);
       if (isFree(bx + CUP_W / 2, CUP_W / 2, 58)) cupcakeProp = putProp('cupcake', bx, CUP_W, CUP_H);
-    }
-    // Банановая кожура: на ней котик подскальзывается (не у самого края, чтобы успеть выровняться)
-    if (d > 45 && propsOn.length < 2 && Math.random() < 0.24 + 0.10 * diff) {
-      const bx = randPos(74, 132, PEEL_W);
-      if (isFree(bx + PEEL_W / 2, PEEL_W / 2, 62)) putProp('peel', bx, PEEL_W, PEEL_H);
     }
     // пончик-приз над кексиком
     if (cupcakeProp) {
@@ -1992,7 +1965,7 @@ function updatePlaying(dt) {
     if (nd < game.magnet + (SWEET_TYPES[s.type].r || 14) * 0.35) collectSweet(s);
   }
 
-  // предметы на платформах: кексик ×2, кожура, пуфик, стул, стол
+  // предметы на платформах: кексик ×2, пуфик, стул, стол
   for (const p of game.props) {
     if (p.kind === 'cupcake') {
       if (p.hit) continue;
@@ -2000,13 +1973,6 @@ function updatePlaying(dt) {
       if (c.x + CAT_HALF > p.x - 4 && c.x - CAT_HALF < p.x + p.w + 4 && c.y > top - 8 && c.y - 38 < p.y + 6) {
         p.hit = true;
         activateBuff(c, p);
-      }
-    } else if (p.kind === 'peel') {
-      if (p.hit) continue;
-      if (c.grounded && c.platform && Math.abs(c.y - p.y) < 2 && game.slip <= 0.25 &&
-          c.x + CAT_HALF > p.x + 3 && c.x - CAT_HALF < p.x + p.w - 3) {
-        p.hit = true;
-        triggerSlip(c, p);
       }
     } else if (p.kind === 'pouf') {
       const top = p.y - p.h;
