@@ -11,5 +11,5 @@
  * директива connect-src). Для *.workers.dev это уже разрешено.
  */
 window.GAME_CONFIG = {
-  LB_API: ''
+  LB_API: 'https://cat-cakes-leaderboard.daniileremeev94.workers.dev'
 };

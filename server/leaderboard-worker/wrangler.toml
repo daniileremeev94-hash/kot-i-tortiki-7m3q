@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 # и вставьте выданный id сюда:
 [[kv_namespaces]]
 binding = "LB"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "e38826ac83654ac68183629c81104d25"
 
 [vars]
 # Origin'ы, с которых разрешено отправлять рекорды (схема + хост, без пути).

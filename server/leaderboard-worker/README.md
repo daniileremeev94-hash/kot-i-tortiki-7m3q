@@ -5,6 +5,15 @@
 origin, формат ника и дистанции, ограничивает частоту запросов и не даёт понизить
 чужой/свой рекорд.
 
+## Текущий деплой
+
+- URL: `https://cat-cakes-leaderboard.daniileremeev94.workers.dev`
+- Аккаунт-поддомен: `daniileremeev94.workers.dev` (аккаунт `f010df9c4cacdb22f2aa48fcdca2d866`)
+- KV namespace `LB`: `e38826ac83654ac68183629c81104d25` (уже вписан в `wrangler.toml`)
+- Секрет `RL_SALT` установлен (`npx wrangler secret put RL_SALT`)
+- Адрес подключён в `game/config.js` → `LB_API`, CSP в `game/index.html` уже
+  разрешает `https://*.workers.dev`.
+
 ## Что нужно
 
 - Аккаунт Cloudflare (бесплатный тариф подходит)
@@ -16,10 +25,12 @@ origin, формат ника и дистанции, ограничивает ч
 ```bash
 cd game/server/leaderboard-worker
 
-# 1. Войти в Cloudflare (откроется браузер)
+# 1. Войти в Cloudflare (откроется браузер).
+#    Если обычный вход ругается на invalid_request/порт — используйте
+#    вход по коду: npx wrangler login --device
 npx wrangler login
 
-# 2. Создать KV-хранилище
+# 2. Создать KV-хранилище (уже создано для текущего деплоя)
 npx wrangler kv namespace create LB
 #    В выводе будет id = "..." — вставьте его в wrangler.toml вместо
 #    REPLACE_WITH_YOUR_KV_NAMESPACE_ID
