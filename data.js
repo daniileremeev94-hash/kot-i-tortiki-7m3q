@@ -418,80 +418,119 @@ const I18N = {
 
 const SKINS = {
   grey: {
-    fur: '#8e97a8', furDark: '#737d92', stripe: '#5b6478', belly: '#e8ebf1', muzzle: '#f3f5f9',
-    ear: '#f4a6b8', earOuter: '#8e97a8', eye: '#2e2545', nose: '#f28ba5', outline: '#3b2f4a',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'tabby', fur: '#8e97a8', furDark: '#737d92', stripe: '#5b6478', belly: '#e8ebf1', muzzle: '#f3f5f9',
+    ear: '#f4a6b8', eye: '#2e2545', nose: '#f28ba5', outline: '#3b2f4a', whisker: '#ffffff',
     name: { ru: 'Серый полосатый', en: 'Grey Tabby', es: 'Atigrado gris' }
   },
   ginger: {
-    fur: '#f2a65a', furDark: '#dc8a3e', stripe: '#c26a24', belly: '#fff1dc', muzzle: '#fff6e8',
-    ear: '#f7b2b2', eye: '#3a2a1f', nose: '#e87a90', outline: '#4a2f26',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'tabby', fur: '#f2a65a', furDark: '#dc8a3e', stripe: '#c26a24', belly: '#fff1dc', muzzle: '#fff6e8',
+    ear: '#f7b2b2', eye: '#3a2a1f', nose: '#e87a90', outline: '#4a2f26', whisker: '#ffffff',
     name: { ru: 'Рыжик', en: 'Ginger', es: 'Naranja' }
   },
   white: {
-    fur: '#f8f4ee', furDark: '#e9e1d5', stripe: '#ddd3c4', belly: '#ffffff', muzzle: '#ffffff',
-    ear: '#f7b6c2', eye: '#3f6fb5', nose: '#f28ba5', outline: '#4a4258',
-    whisker: 'rgba(160,145,130,.8)', glasses: false,
+    pattern: 'solid', fur: '#f8f4ee', furDark: '#e3dccf', stripe: '#ddd3c4', belly: '#ffffff', muzzle: '#ffffff',
+    ear: '#f7b6c2', eye: '#4d8fd6', nose: '#f28ba5', outline: '#5a5368', whisker: '#cfc4b6', tailTipCol: '#ffffff',
     name: { ru: 'Молоко', en: 'Milky', es: 'Leche' }
   },
   night: {
-    fur: '#47445f', furDark: '#35324a', stripe: '#2b283c', belly: '#f6f2ea', muzzle: '#faf7f1',
-    ear: '#e98aa7', eye: '#f4c84a', nose: '#f28ba5', outline: '#231f33',
-    whisker: 'rgba(255,255,255,.9)', glasses: false,
+    pattern: 'solid', fur: '#47445f', furDark: '#35324a', stripe: '#2b283c', belly: '#f6f2ea', muzzle: '#faf7f1',
+    ear: '#e98aa7', eye: '#f4c84a', nose: '#f28ba5', outline: '#231f33', whisker: '#ffffff',
     name: { ru: 'Ночка', en: 'Midnight', es: 'Medianoche' }
   },
   siamese: {
-    fur: '#f0dfc0', furDark: '#8a6648', stripe: '#8a6648', belly: '#fff6e5', muzzle: '#8a6648',
-    ear: '#d9a3a3', earOuter: '#8a6648', eye: '#4d8fd6', nose: '#7a5540', outline: '#4a3828',
-    whisker: 'rgba(255,255,255,.9)', glasses: false, mask: true,
+    pattern: 'points', fur: '#f0dfc0', furDark: '#7a5a40', stripe: '#7a5a40', belly: '#fff6e5', muzzle: '#fff6e5',
+    ear: '#d9a3a3', earOuter: '#6f4f38', eye: '#4d8fd6', nose: '#7a5540', outline: '#4a3828', whisker: '#ffffff',
+    tailCol: '#6f4f38', tailTipCol: null, sockCol: '#6f4f38',
     name: { ru: 'Сиам', en: 'Siamese', es: 'Siamés' }
   },
   pink: {
-    fur: '#f6a8c6', furDark: '#e681aa', stripe: '#d96a95', belly: '#fff0f6', muzzle: '#fff4f9',
-    ear: '#ffe0ec', eye: '#5a2a4a', nose: '#d94f82', outline: '#4a2a3a',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'tabby', fur: '#f6a8c6', furDark: '#e681aa', stripe: '#d96a95', belly: '#fff0f6', muzzle: '#fff4f9',
+    ear: '#ffe0ec', eye: '#5a2a4a', nose: '#d94f82', outline: '#4a2a3a', whisker: '#ffffff',
     name: { ru: 'Клубничка', en: 'Berry', es: 'Fresita' }
   },
   tuxedo: {
-    fur: '#363346', furDark: '#2a2739', stripe: '#201d2e', belly: '#ffffff', muzzle: '#ffffff',
-    ear: '#f2a0b8', earOuter: '#363346', eye: '#7ad1c2', nose: '#f28ba5', outline: '#1a1726',
-    whisker: 'rgba(255,255,255,.85)', glasses: false,
+    pattern: 'tuxedo', blaze: true, fur: '#363346', furDark: '#2a2739', stripe: '#201d2e', belly: '#ffffff', muzzle: '#ffffff',
+    ear: '#f2a0b8', eye: '#7ad1c2', nose: '#f28ba5', outline: '#1a1726', whisker: '#ffffff',
     name: { ru: 'Смокинг', en: 'Tuxedo', es: 'Esmoquin' }
   },
   choco: {
-    fur: '#9a6a48', furDark: '#80543a', stripe: '#663f29', belly: '#f7e6d4', muzzle: '#f9ecdd',
-    ear: '#f2a6a0', earOuter: '#9a6a48', eye: '#3a2418', nose: '#f28ba5', outline: '#38241b',
-    whisker: 'rgba(255,244,230,.9)', glasses: false,
+    pattern: 'socks', fur: '#9a6a48', furDark: '#80543a', stripe: '#663f29', belly: '#f7e6d4', muzzle: '#f9ecdd',
+    ear: '#f2a6a0', eye: '#e2a33c', nose: '#f28ba5', outline: '#38241b', whisker: '#fff4e6',
     name: { ru: 'Шоколадка', en: 'Choco', es: 'Chocolatito' }
   },
   peach: {
-    fur: '#ffc4a4', furDark: '#f2a986', stripe: '#e08965', belly: '#fff5ed', muzzle: '#fffaf6',
-    ear: '#ffd2dc', eye: '#6a3a2a', nose: '#f27f9e', outline: '#4a3028',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'socks', fur: '#ffc4a4', furDark: '#f2a986', stripe: '#e08965', belly: '#fff5ed', muzzle: '#fffaf6',
+    ear: '#ffd2dc', eye: '#6a3a2a', nose: '#f27f9e', outline: '#4a3028', whisker: '#ffffff',
     name: { ru: 'Персик', en: 'Peach', es: 'Melocotón' }
   },
   lemon: {
-    fur: '#ffe28c', furDark: '#f4c962', stripe: '#dbaa3e', belly: '#fffbea', muzzle: '#fffdf4',
-    ear: '#ffb6c5', earOuter: '#ffe28c', eye: '#5a3a1a', nose: '#f28ba5', outline: '#4a3820',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'tabby', fur: '#ffe28c', furDark: '#f4c962', stripe: '#dbaa3e', belly: '#fffbea', muzzle: '#fffdf4',
+    ear: '#ffb6c5', eye: '#5a3a1a', nose: '#f28ba5', outline: '#4a3820', whisker: '#ffffff',
     name: { ru: 'Лимончик', en: 'Sunny', es: 'Limoncito' }
   },
   mint: {
-    fur: '#a2e8d6', furDark: '#80d2be', stripe: '#59b8a3', belly: '#f2fffb', muzzle: '#f7fffc',
-    ear: '#ffc2d4', earOuter: '#a2e8d6', eye: '#2c5a55', nose: '#f28ba5', outline: '#2c4a48',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'tabby', fur: '#a2e8d6', furDark: '#80d2be', stripe: '#59b8a3', belly: '#f2fffb', muzzle: '#f7fffc',
+    ear: '#ffc2d4', eye: '#2c5a55', nose: '#f28ba5', outline: '#2c4a48', whisker: '#ffffff',
     name: { ru: 'Мятка', en: 'Minty', es: 'Menta' }
   },
   lavender: {
-    fur: '#c6b3f2', furDark: '#a891e0', stripe: '#8c72cc', belly: '#f5efff', muzzle: '#faf7ff',
-    ear: '#ffc2dc', earOuter: '#c6b3f2', eye: '#4a2f7a', nose: '#e77fa3', outline: '#3a2c5a',
-    whisker: 'rgba(255,255,255,.95)', glasses: false,
+    pattern: 'tabby', fur: '#c6b3f2', furDark: '#a891e0', stripe: '#8c72cc', belly: '#f5efff', muzzle: '#faf7ff',
+    ear: '#ffc2dc', eye: '#4a2f7a', nose: '#e77fa3', outline: '#3a2c5a', whisker: '#ffffff',
     name: { ru: 'Лаванда', en: 'Lavender', es: 'Lavanda' }
+  },
+  blue: {
+    pattern: 'solid', fur: '#94a7c9', furDark: '#7b8fb5', stripe: '#6b80a8', belly: '#c3d2ea', muzzle: '#cfdcf0',
+    ear: '#e8a9bd', eye: '#e3a33a', nose: '#e0859d', outline: '#2c3650', whisker: '#ffffff', tailTipCol: '#c3d2ea',
+    name: { ru: 'Дымок', en: 'Smoky', es: 'Humito' }
+  },
+  calico: {
+    pattern: 'patches', fur: '#fbf6ee', furDark: '#e3dccf', stripe: '#d9cbb8', belly: '#ffffff', muzzle: '#ffffff',
+    ear: '#ffc2d4', earL: '#f2a65a', earR: '#4a4358', eye: '#c98a2e', nose: '#f28ba5', outline: '#4a3a42', whisker: '#c9b9a8',
+    patches: [
+      { part: 'body', x: -0.52, y: -0.28, rx: 0.44, ry: 0.46, color: '#f2a65a' },
+      { part: 'body', x: 0.50, y: -0.12, rx: 0.34, ry: 0.42, color: '#4a4358' },
+      { part: 'head', x: -0.50, y: -0.68, rx: 0.40, ry: 0.34, color: '#f2a65a' },
+      { part: 'head', x: 0.58, y: -0.62, rx: 0.34, ry: 0.30, color: '#4a4358' },
+      { part: 'head', x: -0.92, y: 0.12, rx: 0.22, ry: 0.34, color: '#f2a65a' }
+    ],
+    name: { ru: 'Калико', en: 'Calico', es: 'Calicó' }
+  },
+  cow: {
+    pattern: 'patches', fur: '#fbfaf6', furDark: '#dcd8d0', stripe: '#c9c2b8', belly: '#ffffff', muzzle: '#ffffff',
+    ear: '#f4b3c2', earR: '#3a3648', eye: '#3a2a25', nose: '#f28ba5', outline: '#2e2a3a', whisker: '#b9b2a8',
+    patches: [
+      { part: 'body', x: -0.46, y: -0.18, rx: 0.46, ry: 0.50, color: '#3a3648' },
+      { part: 'body', x: 0.56, y: 0.22, rx: 0.30, ry: 0.34, color: '#3a3648' },
+      { part: 'head', x: 0.44, y: -0.66, rx: 0.44, ry: 0.34, color: '#3a3648' },
+      { part: 'head', x: -0.92, y: 0.04, rx: 0.24, ry: 0.38, color: '#3a3648' }
+    ],
+    name: { ru: 'Коровка', en: 'Moo', es: 'Vaquita' }
+  },
+  tortie: {
+    pattern: 'patches', fur: '#4f3f3d', furDark: '#3b2d2c', stripe: '#33282a', belly: '#e9cfae', muzzle: '#f0d6b6',
+    ear: '#d98f97', earOuter: '#6b4b44', eye: '#e2a33c', nose: '#d98a94', outline: '#2a1f22', whisker: '#f5e6d0', tailTipCol: null,
+    patches: [
+      { part: 'body', x: -0.44, y: -0.20, rx: 0.44, ry: 0.46, color: '#cf8246' },
+      { part: 'body', x: 0.46, y: 0.14, rx: 0.34, ry: 0.40, color: '#d9a05e' },
+      { part: 'head', x: -0.52, y: -0.62, rx: 0.40, ry: 0.36, color: '#cf8246' },
+      { part: 'head', x: 0.66, y: -0.56, rx: 0.32, ry: 0.28, color: '#d9a05e' }
+    ],
+    name: { ru: 'Черепашка', en: 'Tortie', es: 'Carey' }
+  },
+  socks: {
+    pattern: 'socks', fur: '#6c7a8f', furDark: '#57647a', stripe: '#4b576b', belly: '#ffffff', muzzle: '#ffffff',
+    ear: '#f2a9bc', eye: '#59c39a', nose: '#f28ba5', outline: '#2b3346', whisker: '#ffffff',
+    name: { ru: 'Носочка', en: 'Socks', es: 'Calcetines' }
+  },
+  cream: {
+    pattern: 'socks', fur: '#f6e3c2', furDark: '#e3c79a', stripe: '#d9b884', belly: '#fffaf0', muzzle: '#fffaf0',
+    ear: '#ffc4d0', eye: '#5a6fb5', nose: '#f28ba5', outline: '#5a4330', whisker: '#ffffff',
+    name: { ru: 'Сливочка', en: 'Cream', es: 'Nata' }
   }
 };
 
-const SKIN_ORDER = ['grey', 'ginger', 'white', 'night', 'siamese', 'pink', 'tuxedo', 'choco', 'peach', 'lemon', 'mint', 'lavender'];
+const SKIN_ORDER = ['grey', 'ginger', 'white', 'night', 'siamese', 'pink', 'tuxedo', 'choco', 'peach', 'lemon', 'mint', 'lavender', 'blue', 'calico', 'cow', 'tortie', 'socks', 'cream'];
+SKIN_ORDER.forEach(id => { SKINS[id].id = id; });
 
 /* Таланты котят: талант задаёт характеристики питомца */
 const CAT_TRAITS = [

@@ -501,255 +501,84 @@ function topFrostPath(c, x, y, w, h, r) {
   c.closePath();
 }
 
-/* ---------------- РИСОВАНИЕ: КОТ ---------------- */
+/* ---------------- РИСОВАНИЕ: КОТ (пиксель-арт, см. pixelcats.js) ---------------- */
+const PC_ART_K = 0.76; // мировой масштаб арт-пикселя при scale = 1
+function pcRunFrame(phase) {
+  return ((Math.floor(phase / (Math.PI * 2) * 6) % 6) + 6) % 6;
+}
 function drawCat(c, cx, footY, scale, skin, o) {
   o = o || {};
   const t = o.t || 0, phase = o.phase || 0;
   const run = !!o.running, air = !!o.airborne;
   const ole = skin.outline || '#3b2f4a';
-  const hx = 10;
-  const hy = -46 + (run ? Math.sin(phase * 2) * 1.1 : 0);
-  c.save();
-  c.translate(cx, footY);
-  if (o.rot) c.rotate(o.rot);
-  c.scale(scale * (o.squashX || 1), scale * (o.squashY || 1));
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  function outline(w) { c.strokeStyle = ole; c.lineWidth = w; c.stroke(); }
-
+  const art = scale * PC_ART_K;
+  const acc = o.accessory || 'none';
   // мягкая тень под лапками
   if (o.shadow !== false) {
     c.save();
     c.globalAlpha = air ? 0.07 : 0.14;
     c.fillStyle = '#3b2a45';
     c.beginPath();
-    c.ellipse(0, 3, 23, 6, 0, 0, 6.283);
+    c.ellipse(cx, footY + 2.5, 26 * art, 6.5 * art, 0, 0, 6.283);
     c.fill();
     c.restore();
   }
-
-  // хвост — пушистый и живой
-  const wag = Math.sin(run ? phase * 0.9 : t * 2.2);
-  let tx, ty, c2x, c2y, tcy;
-  if (air) { tx = -44 - wag * 2; ty = -40 + wag * 4; c2x = -38; c2y = -32; tcy = -28; }
-  else if (run) { tx = -46 - wag * 3; ty = -36 + wag * 7; c2x = -38; c2y = -30; tcy = -27; }
-  else { tx = -40 + wag * 5; ty = -56 + wag * 2; c2x = -38; c2y = -42; tcy = -28; }
-  c.beginPath();
-  c.moveTo(-15, -26);
-  c.bezierCurveTo(-28, tcy, c2x, c2y, tx, ty);
-  c.strokeStyle = ole; c.lineWidth = 12.5; c.stroke();
-  c.strokeStyle = skin.fur; c.lineWidth = 8; c.stroke();
-  c.beginPath(); c.arc(tx, ty, 4.2, 0, 6.283);
-  c.fillStyle = skin.fur; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 2; c.stroke();
-
-  // лапки: короткие, под тельцем
-  function paw(hipX, off, isBack, col) {
-    let px = hipX, py = -1.7;
-    if (air) { px = hipX + (isBack ? -5 : 5); py = isBack ? -6 : -8; }
-    else if (run) {
-      const s = Math.sin(phase + off);
-      px = hipX + s * 6;
-      py = -1.7 - Math.max(0, Math.cos(phase + off)) * (isBack ? 3.5 : 5.5);
-    }
-    c.beginPath();
-    c.moveTo(hipX, -17);
-    c.quadraticCurveTo(hipX + (px - hipX) * 0.35, -9, px, py);
-    c.strokeStyle = ole; c.lineWidth = 9.4; c.stroke();
-    c.strokeStyle = col; c.lineWidth = 5.6; c.stroke();
-    c.beginPath();
-    c.ellipse(px + 1.2, py + 0.3, 4.6, 3.4, 0, 0, 6.283);
-    c.fillStyle = skin.belly; c.fill();
-    c.strokeStyle = ole; c.lineWidth = 1.8; c.stroke();
-  }
-  // дальние лапки
-  paw(-12, 0, true, skin.furDark);
-  paw(-4, Math.PI, true, skin.furDark);
-
-  // тельце
-  c.save();
-  c.translate(-3, -26 + (run ? -Math.abs(Math.sin(phase)) * 1.2 : 0));
-  c.beginPath();
-  c.ellipse(0, 0, 21, 14.5, 0, 0, 6.283);
-  c.fillStyle = skin.fur; c.fill();
-  outline(2.5);
-  c.restore();
-
-  // полосочки на спинке
-  if (!skin.mask) {
-    c.strokeStyle = skin.stripe; c.lineWidth = 3.4;
-    c.beginPath();
-    c.moveTo(-17, -35); c.quadraticCurveTo(-16, -32, -14, -30);
-    c.moveTo(-11, -38); c.quadraticCurveTo(-10, -34, -9, -32);
-    c.moveTo(-4, -39); c.quadraticCurveTo(-3, -35, -3, -32);
-    c.stroke();
-  }
-
-  // животик
-  c.beginPath();
-  c.ellipse(-2, -19, 12.5, 8, 0, 0, 6.283);
-  c.fillStyle = skin.belly; c.fill();
-
-  // передние лапки
-  paw(4, Math.PI, false, skin.fur);
-  paw(11, 0, false, skin.fur);
-
-  // ушки
-  const earOuter = skin.earOuter || skin.fur;
-  function ear(pts, inPts) {
-    c.beginPath();
-    c.moveTo(pts[0][0], pts[0][1]);
-    c.quadraticCurveTo(pts[1][0], pts[1][1] - 2, pts[2][0], pts[2][1]);
-    c.closePath();
-    c.fillStyle = earOuter; c.fill(); outline(2.5);
-    c.beginPath();
-    c.moveTo(inPts[0][0], inPts[0][1]);
-    c.quadraticCurveTo(inPts[1][0], inPts[1][1], inPts[2][0], inPts[2][1]);
-    c.closePath();
-    c.fillStyle = skin.ear; c.fill();
-  }
-  ear([[-5.5, hy - 9], [-3.5, hy - 27], [6.5, hy - 14]], [[-2.5, hy - 12], [-1.5, hy - 21], [3.5, hy - 15]]);
-  ear([[13.5, hy - 14], [23.5, hy - 27], [26.5, hy - 8]], [[16.5, hy - 14], [21.5, hy - 21], [23.5, hy - 11]]);
-
-  // голова
-  c.beginPath();
-  c.arc(hx, hy, 17.5, 0, 6.283);
-  c.fillStyle = skin.fur; c.fill();
-  outline(2.5);
-
-  // полосочки на лбу
-  if (!skin.mask) {
-    c.strokeStyle = skin.stripe; c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(hx - 5, hy - 15.5); c.lineTo(hx - 4, hy - 10);
-    c.moveTo(hx, hy - 16.5); c.lineTo(hx, hy - 10);
-    c.moveTo(hx + 5, hy - 15.5); c.lineTo(hx + 4, hy - 10);
-    c.stroke();
-  }
-
-  // мордочка
-  c.beginPath();
-  c.ellipse(hx, hy + 6, 9.6, 7, 0, 0, 6.283);
-  c.fillStyle = skin.muzzle || skin.belly; c.fill();
-
-  // румянец
-  c.fillStyle = 'rgba(255,130,170,.28)';
-  c.beginPath(); c.ellipse(hx - 11.5, hy + 4.5, 3.4, 2.2, 0, 0, 6.283); c.fill();
-  c.beginPath(); c.ellipse(hx + 11.5, hy + 4.5, 3.4, 2.2, 0, 0, 6.283); c.fill();
-
-  // глазки — большие и блестящие
   const sleeping = !!o.sleepy;
-  const blinking = !sleeping && (o.blink || Math.sin(t * 1.8 + 1.2) > 0.972);
-  const eyes = [[hx - 6.8, hy - 1.5], [hx + 6.8, hy - 1.5]];
-  if (sleeping || blinking) {
-    c.strokeStyle = ole; c.lineWidth = 2;
-    eyes.forEach(e => {
-      c.beginPath();
-      c.moveTo(e[0] - 3.2, e[1]);
-      c.quadraticCurveTo(e[0], e[1] + 2.4, e[0] + 3.2, e[1]);
-      c.stroke();
-    });
-  } else {
-    eyes.forEach(e => {
-      c.beginPath();
-      c.ellipse(e[0], e[1], 3.3, 4.6, 0, 0, 6.283);
-      c.fillStyle = skin.eye; c.fill();
-      c.beginPath();
-      c.arc(e[0] + 1.2, e[1] - 1.7, 1.5, 0, 6.283);
-      c.fillStyle = '#fff'; c.fill();
-      c.beginPath();
-      c.arc(e[0] - 1.1, e[1] + 1.7, 0.7, 0, 6.283);
-      c.fillStyle = 'rgba(255,255,255,.65)'; c.fill();
-    });
+  const blink = !sleeping && (o.blink || Math.sin(t * 1.8 + 1.2) > 0.972);
+  let pose, frame = 0;
+  if (sleeping) pose = 'sit';
+  else if (air) pose = 'jump';
+  else if (run) { pose = 'run'; frame = pcRunFrame(phase); }
+  else pose = 'sit';
+  // наклон корпуса: в беге — вперёд, в прыжке — по направлению полёта
+  let rot = o.rot || 0;
+  if (!sleeping) {
+    if (air) rot += clamp((o.vy || 0) * 0.000085, -0.06, 0.13);
+    else if (run) rot += 0.085;
   }
-
-  // носик и улыбка «ω»
-  c.beginPath();
-  c.moveTo(hx - 2.7, hy + 3.2);
-  c.quadraticCurveTo(hx, hy + 2.2, hx + 2.7, hy + 3.2);
-  c.quadraticCurveTo(hx + 1.8, hy + 6.2, hx, hy + 6.4);
-  c.quadraticCurveTo(hx - 1.8, hy + 6.2, hx - 2.7, hy + 3.2);
-  c.closePath();
-  c.fillStyle = skin.nose; c.fill();
-  c.strokeStyle = ole; c.lineWidth = 1.3; c.stroke();
-  c.beginPath();
-  c.moveTo(hx, hy + 6.3);
-  c.lineTo(hx, hy + 7.6);
-  c.moveTo(hx, hy + 7.6);
-  c.quadraticCurveTo(hx - 1.8, hy + 10.2, hx - 4.6, hy + 9);
-  c.moveTo(hx, hy + 7.6);
-  c.quadraticCurveTo(hx + 1.8, hy + 10.2, hx + 4.6, hy + 9);
-  c.strokeStyle = ole; c.lineWidth = 1.7; c.stroke();
-
-  // усики
-  c.strokeStyle = skin.whisker || 'rgba(255,255,255,.9)';
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.moveTo(hx - 8, hy + 5); c.quadraticCurveTo(hx - 15, hy + 2.5, hx - 22, hy + 1.5);
-  c.moveTo(hx - 8, hy + 8.5); c.quadraticCurveTo(hx - 15, hy + 9.5, hx - 21, hy + 10.5);
-  c.moveTo(hx + 8, hy + 5); c.quadraticCurveTo(hx + 15, hy + 2.5, hx + 22, hy + 1.5);
-  c.moveTo(hx + 8, hy + 8.5); c.quadraticCurveTo(hx + 15, hy + 9.5, hx + 21, hy + 10.5);
-  c.stroke();
-
-  // аксессуар роста
-  const acc = o.accessory || 'none';
-  if (acc === 'bow') {
-    c.save();
-    c.translate(hx + 12, hy - 17);
-    c.rotate(0.25);
-    c.fillStyle = '#ff6f9d'; c.strokeStyle = ole; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -6); c.lineTo(-9, 6); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(9, -6); c.lineTo(9, 6); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.arc(0, 0, 3.2, 0, 6.283); c.fillStyle = '#ffd0e2'; c.fill(); c.stroke();
-    c.restore();
-  } else if (acc === 'chef') {
-    c.fillStyle = '#fff'; c.strokeStyle = ole; c.lineWidth = 2.2;
-    [[-7, -26, 7], [1, -29, 8.5], [8, -25, 6.5]].forEach(p => {
-      c.beginPath(); c.arc(hx + p[0], hy + p[1], p[2], 0, 6.283); c.fill(); c.stroke();
-    });
-    rr(c, hx - 10, hy - 25, 20, 9, 4); c.fillStyle = '#fff'; c.fill(); c.stroke();
-  } else if (acc === 'crown') {
-    c.beginPath();
-    c.moveTo(hx - 11, hy - 19);
-    c.lineTo(hx - 12, hy - 31);
-    c.lineTo(hx - 5, hy - 25);
-    c.lineTo(hx, hy - 34);
-    c.lineTo(hx + 5, hy - 25);
-    c.lineTo(hx + 12, hy - 31);
-    c.lineTo(hx + 11, hy - 19);
-    c.closePath();
-    c.fillStyle = '#ffd166'; c.fill(); c.strokeStyle = ole; c.lineWidth = 2.2; c.stroke();
-    c.fillStyle = '#ff6f9d'; c.beginPath(); c.arc(hx - 5, hy - 22, 1.7, 0, 6.283); c.fill();
-    c.fillStyle = '#5ecbc0'; c.beginPath(); c.arc(hx, hy - 23.5, 1.8, 0, 6.283); c.fill();
-    c.fillStyle = '#8f7bff'; c.beginPath(); c.arc(hx + 5, hy - 22, 1.7, 0, 6.283); c.fill();
-  }
-
+  // squash & stretch: >0 — приземление (сплющивание), <0 — прыжок (вытягивание)
+  const sq = clamp(o.squash || 0, -0.6, 1);
+  const sx = 1 + 0.16 * sq, sy = 1 - 0.18 * sq;
+  const ax = (pose === 'sit') ? 54 : 48;
+  const spr = pcSprite(skin.id || 'grey', pose, { frame, acc, sleepy: sleeping, blink: sleeping ? false : blink });
+  c.save();
+  c.translate(cx, footY);
+  if (rot) c.rotate(rot);
+  c.scale(art * sx, art * sy);
+  c.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in c) c.imageSmoothingQuality = 'high';
+  c.drawImage(spr, -ax, -CAT_FOOT_Y, CAT_ART_W, CAT_ART_H);
+  // дальше — локальные координаты в арт-пикселях (начало в точке опоры)
+  const hcx = (pose === 'sit' ? 54 : 61) - ax;
+  const headTop = (pose === 'sit' ? 35 - 20.5 : 33 - 16.5) - CAT_FOOT_Y;
   // звёздочки-кружки над головой, пока котик скользит на кожуре
   if (o.slip > 0) {
-    const n = 3;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < 3; i++) {
       const a = t * 7 + i * 2.094;
-      const px = hx + Math.cos(a) * 21;
-      const py = hy - 32 + Math.sin(a) * 5.5;
+      const px = hcx + Math.cos(a) * 30;
+      const py = headTop - 14 + Math.sin(a) * 8;
       c.fillStyle = '#ffd166';
-      starPath(c, px, py, 4.8, 2.3, 5);
+      starPath(c, px, py, 7, 3.3, 5);
       c.fill();
-      c.strokeStyle = ole; c.lineWidth = 1.2; c.stroke();
+      c.strokeStyle = ole; c.lineWidth = 1.8; c.stroke();
     }
   }
-
   // сонные «z-z» в облаке
   if (sleeping) {
     c.save();
-    c.fillStyle = 'rgba(255,255,255,.9)';
-    c.font = '900 11px Nunito, sans-serif';
+    c.fillStyle = 'rgba(255,255,255,.92)';
+    c.strokeStyle = 'rgba(59,42,69,.55)';
+    c.lineWidth = 3;
+    c.lineJoin = 'round';
+    c.font = '900 17px Nunito, sans-serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const zz = (t * 0.7) % 1;
     c.globalAlpha = Math.max(0, 1 - zz);
-    c.fillText('z', hx + 24 + zz * 9, hy - 26 - zz * 16);
+    const zx = hcx + 32 + zz * 14, zy = headTop - 8 - zz * 26;
+    c.strokeText('z', zx, zy);
+    c.fillText('z', zx, zy);
     c.restore();
   }
-
   c.restore();
 }
 
@@ -758,8 +587,8 @@ function drawPreview(canvas, skinId, level, time) {
   const c = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
   c.clearRect(0, 0, w, h);
-  const skin = SKINS[skinId] || SKINS.grey;
   const st = stageOf(level);
+  const k = Math.min(w, h) / 260;
   // мягкий блик на фоне
   c.save();
   const grd = c.createRadialGradient(w / 2, h * 0.5, 4, w / 2, h * 0.5, w * 0.52);
@@ -768,10 +597,17 @@ function drawPreview(canvas, skinId, level, time) {
   c.fillStyle = grd;
   c.fillRect(0, 0, w, h);
   c.restore();
-  const scale = Math.min(w / 180, h / 180) * 1.72 * st.scale;
-  drawCat(c, w / 2 + 4, h - 20, scale, skin, {
-    t: time * 0.6, phase: time * 9, running: true, accessory: st.acc, shadow: true
-  });
+  // котик сидит анфас, иногда моргает; на голове — аксессуар роста
+  const blink = Math.sin(time * 0.6 * 1.8 + 1.2) > 0.972;
+  const sid = SKINS[skinId] ? skinId : 'grey';
+  const spr = pcSprite(sid, 'sit', { acc: st.acc, blink });
+  const art = k * 2.15 * st.scale;
+  const fx = w / 2, fy = h - 10 * k;
+  c.save();
+  c.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in c) c.imageSmoothingQuality = 'high';
+  c.drawImage(spr, fx - 54 * art, fy - CAT_FOOT_Y * art, CAT_ART_W * art, CAT_ART_H * art);
+  c.restore();
 }
 
 /* ---------------- РИСОВАНИЕ: СЛАДОСТИ ---------------- */
@@ -1273,7 +1109,7 @@ const game = {
   state: 'menu',
   time: 0,
   cameraX: 0,
-  cat: { x: START_X, y: START_PLAT_Y, vy: 0, grounded: true, platform: null, prop: null, phase: 0, coyote: 0 },
+  cat: { x: START_X, y: START_PLAT_Y, vy: 0, grounded: true, platform: null, prop: null, phase: 0, coyote: 0, land: 0, runFrame: -1 },
   speed: BASE_SPEED, jumpV: BASE_JUMP, magnet: 30, luck: 1, stage: STAGES[0],
   platforms: [], sweets: [], props: [], particles: [], texts: [],
   lastPlat: null, lastSafe: null,
@@ -1526,6 +1362,17 @@ function addEmojiBurst(x, y, chars, n) {
     });
   }
 }
+function spawnSprinkles(x, y, n, power) {
+  power = power || 1;
+  for (let i = 0; i < n; i++) {
+    game.particles.push({
+      kind: 'sprinkle', x: x + rand(-9, 9), y: y - rand(1, 5),
+      vx: rand(-115, 55) * power, vy: rand(-210, -85) * power, g: 720,
+      life: rand(0.38, 0.7), max: 0.7, size: rand(4.5, 7.5), color: pick(SPRINKLE_COLORS),
+      rot: rand(0, 6.28), vr: rand(-13, 13)
+    });
+  }
+}
 function spawnDust(x, y, n) {
   for (let i = 0; i < n; i++) {
     game.particles.push({
@@ -1533,6 +1380,8 @@ function spawnDust(x, y, n) {
       life: rand(0.25, 0.45), max: 0.45, size: rand(2.5, 5), color: 'rgba(255,255,255,.9)', rot: 0, vr: 0
     });
   }
+  // вместе с пылью с торта слетает цветная посыпка
+  spawnSprinkles(x, y, Math.max(2, Math.round(n * 0.7)), 1);
 }
 function addText(x, y, str, color) {
   game.texts.push({ x, y, str, color: color || '#ff5c8a', life: 0.9, max: 0.9 });
@@ -1579,7 +1428,7 @@ function startRun() {
   game.lastSafe = first;
   const cat = game.cat;
   cat.x = START_X; cat.y = START_PLAT_Y; cat.vy = 0; cat.grounded = true;
-  cat.platform = first; cat.prop = null; cat.coyote = 0; cat.phase = 0;
+  cat.platform = first; cat.prop = null; cat.coyote = 0; cat.phase = 0; cat.land = 0; cat.runFrame = -1;
   game.cameraX = cat.x - 260;
   addSweet(230, START_PLAT_Y - 34, 'lollipop');
   addSweet(292, START_PLAT_Y - 34, 'candy');
@@ -1601,6 +1450,7 @@ function doJump() {
   if (c.grounded || c.coyote > 0) {
     c.vy = -game.jumpV;
     c.grounded = false;
+    c.land = -0.55; // лёгкое вытягивание при отрыве от торта
     c.coyote = 0;
     c.platform = null;
     c.prop = null;
@@ -1669,6 +1519,7 @@ function bounceOnPouf(c, p) {
   c.y = Math.min(c.y, top);
   c.vy = -POUF_BOUNCE_V;
   c.grounded = false;
+  c.land = -0.7;
   c.platform = null;
   c.prop = null;
   c.coyote = 0;
@@ -1796,7 +1647,7 @@ function updateRescue(dt) {
     game.camY = CLOUD_CAM_Y * (1 - e);
     r.rot = 0.12 * Math.sin(Math.PI * e);
     if (u >= 1) {
-      c.x = r.targetX; c.y = r.target.y; c.vy = 0; c.grounded = true;
+      c.x = r.targetX; c.y = r.target.y; c.vy = 0; c.grounded = true; c.land = 0.45;
       c.platform = r.target; c.prop = null; c.coyote = 0;
       game.lastSafe = r.target;
       game.rescue = null; game.camY = 0; game.poufBoost = false; game.jumpBuffer = 0;
@@ -1840,6 +1691,9 @@ function updatePlaying(dt) {
   if (game.shake > 0) game.shake = Math.max(0, game.shake - dt);
   if (game.buffX2 > 0) game.buffX2 = Math.max(0, game.buffX2 - dt);
   if (game.slip > 0) game.slip = Math.max(0, game.slip - dt);
+  // затухание squash/stretch после приземления или прыжка
+  if (c.land > 0) c.land = Math.max(0, c.land - dt / 0.17);
+  else if (c.land < 0) c.land = Math.min(0, c.land + dt / 0.12);
   for (const p of game.props) {
     if (p.cool > 0) p.cool = Math.max(0, p.cool - dt);
     if (p.anim > 0) p.anim = Math.max(0, p.anim - dt);
@@ -1901,7 +1755,9 @@ function updatePlaying(dt) {
       const top = p.y - p.h;
       const left = p.x + 2, right = p.x + p.w - 2;
       if (c.x >= left && c.x <= right && c.vy >= 0 && prevY <= top + 0.5 && c.y >= top) {
-        c.y = top; c.vy = 0; c.grounded = true; c.prop = p; c.platform = null; c.coyote = 0;
+        c.y = top;
+        c.land = clamp(c.vy / 700 + 0.25, 0.3, 1);
+        c.vy = 0; c.grounded = true; c.prop = p; c.platform = null; c.coyote = 0;
         game.poufBoost = false;
         p.anim = 0.16;
         if (p.parentPlat) game.lastSafe = p.parentPlat;
@@ -1914,7 +1770,9 @@ function updatePlaying(dt) {
     if (!c.grounded) {
       for (const plat of game.platforms) {
         if (c.x >= plat.x && c.x <= plat.x + plat.w && c.vy >= 0 && prevY <= plat.y + 0.5 && c.y >= plat.y) {
-          c.y = plat.y; c.vy = 0; c.grounded = true; c.platform = plat; c.prop = null; c.coyote = 0;
+          c.y = plat.y;
+          c.land = clamp(c.vy / 700 + 0.25, 0.3, 1);
+          c.vy = 0; c.grounded = true; c.platform = plat; c.prop = null; c.coyote = 0;
           game.lastSafe = plat; game.poufBoost = false;
           if (game.jumpBuffer > 0 && game.slip <= SLIP_JUMP_AT) { doJump(); }
           else { spawnDust(c.x, c.y, 5); sfxLand(); }
@@ -1941,6 +1799,17 @@ function updatePlaying(dt) {
     return;
   }
   if (game.state !== 'playing') return;
+
+  // каждый шаг по глазури подбрасывает немного цветной посыпки
+  if (c.grounded) {
+    const rf = pcRunFrame(c.phase);
+    if (rf !== c.runFrame) {
+      c.runFrame = rf;
+      if (game.slip <= 0 && (rf === 0 || rf === 3)) spawnSprinkles(c.x - 12, c.y, 2, 0.7);
+    }
+  } else {
+    c.runFrame = -1;
+  }
 
   game.cameraX = c.x - 260;
   game.dist = Math.max(game.dist, Math.floor((c.x - START_X) / PX_PER_M));
@@ -2305,6 +2174,11 @@ function drawFx(c, cam) {
       c.font = p.size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(p.ch, 0, 0);
+    } else if (p.kind === 'sprinkle') {
+      c.rotate(p.rot);
+      c.fillStyle = p.color;
+      rr(c, -p.size / 2, -p.size * 0.22, p.size, p.size * 0.44, p.size * 0.22);
+      c.fill();
     } else if (p.kind === 'star') {
       c.rotate(p.rot);
       c.fillStyle = p.color;
@@ -2589,6 +2463,7 @@ function drawGameWorld(c) {
   } else {
     drawCat(c, cat.x - cam, cat.y, st.scale, skin, {
       t: game.time, phase: cat.phase, running: cat.grounded, airborne: !cat.grounded, vy: cat.vy, accessory: st.acc, shadow: true,
+      squash: cat.land || 0,
       rot: slipping ? Math.sin(game.time * 22) * 0.22 * clamp(game.slip / 0.3, 0, 1) : 0,
       slip: game.slip
     });
