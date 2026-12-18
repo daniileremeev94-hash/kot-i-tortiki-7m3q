@@ -713,6 +713,84 @@ function drawAcc3(g, acc, sk, hx, hy, rx, ry, tilt) {
   }
 }
 
+/* ---------- ОЖЕРЕЛЬЯ И ОШЕЙНИКИ (слот «шея») ---------- */
+function drawNeck3(g, neck, nx, ny, nrx, nry) {
+  const O = '#3b2a45';
+  if (neck === 'bell') {
+    // красный ошейник дугой по груди + золотой бубенчик
+    g.save();
+    g.lineCap = 'round';
+    const arc = (col, lw) => {
+      g.strokeStyle = col; g.lineWidth = lw;
+      g.beginPath(); g.ellipse(nx, ny, nrx, nry, 0, 0.12 * Math.PI, 0.88 * Math.PI); g.stroke();
+    };
+    arc(O, 5.8);
+    arc('#ff5f7a', 3.2);
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(nx, ny - 1.4, nrx - 1.8, nry - 1.2, 0, 0.3 * Math.PI, 0.7 * Math.PI); g.stroke();
+    g.restore();
+    const bx = nx, by = ny + nry + 1.8;
+    aEll(g, bx, by, 4.5, 4.5, O);
+    aEll(g, bx, by, 3.1, 3.1, '#ffd166');
+    aEll(g, bx - 1, by - 1.1, 1.05, 1.05, 'rgba(255,255,255,.88)');
+    aRect(g, bx - 2, by + 0.2, 4, 1.3, '#b9821e');
+    aEll(g, bx, by + 2.6, 1.2, 1.2, O);
+  } else if (neck === 'pearls') {
+    // жемчужное ожерелье по дуге
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.14 + 0.72 * i / (n - 1));
+      const px = nx + Math.cos(a) * nrx, py = ny + Math.sin(a) * nry + 0.5;
+      const r = (i === 3) ? 2.9 : 2.3;
+      aEll(g, px, py, r + 0.95, r + 0.95, O);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (0.14 + 0.72 * i / (n - 1));
+      const px = nx + Math.cos(a) * nrx, py = ny + Math.sin(a) * nry + 0.5;
+      const r = (i === 3) ? 2.9 : 2.3;
+      aEll(g, px, py, r, r, '#fff6fb');
+      aEll(g, px - r * 0.3, py - r * 0.35, r * 0.4, r * 0.4, '#ffffff');
+      g.fillStyle = 'rgba(210,185,220,.7)';
+      g.fillRect(Math.round(px + r * 0.2), Math.round(py + r * 0.3), 1, 1);
+    }
+  }
+}
+
+/* ---------- УКРАШЕНИЯ НА ЛАПКЕ (слот «лапка») ---------- */
+function drawPaw3(g, paw, px, py) {
+  const O = '#3b2a45';
+  if (paw === 'ribbon') {
+    const bx = px - 5.5, by = py - 5.6;
+    // поясок вокруг лапки
+    aRR(g, px - 8, py - 6.2, 16, 5.6, 2.5, O);
+    aRR(g, px - 6.4, py - 5, 12.8, 3.2, 1.5, '#ff7fa8');
+    aRect(g, px - 4.2, py - 4.5, 4, 1.4, '#ffb3cf');
+    // бантик сбоку
+    fillPoly3(g, [[bx, by], [bx - 6.6, by - 4], [bx - 6.6, by + 3.8], [bx - 0.5, by + 1.6]], O);
+    fillPoly3(g, [[bx + 1, by], [bx + 6.8, by - 4], [bx + 6.8, by + 3.8], [bx + 0.5, by + 1.6]], O);
+    fillPoly3(g, [[bx, by], [bx - 4.9, by - 2.3], [bx - 4.9, by + 2.3], [bx - 0.4, by + 0.9]], '#ff6f9d');
+    fillPoly3(g, [[bx + 0.6, by], [bx + 4.9, by - 2.3], [bx + 4.9, by + 2.3], [bx + 0.4, by + 0.9]], '#ff6f9d');
+    aEll(g, bx, by + 0.4, 2.3, 2.3, O);
+    aEll(g, bx, by + 0.4, 1.25, 1.25, '#ffd0e2');
+  } else if (paw === 'bracelet') {
+    // золотой браслет со звёздочкой
+    aRR(g, px - 8, py - 6.3, 16, 5.7, 2.5, O);
+    aRR(g, px - 6.3, py - 5.1, 12.6, 3.4, 1.6, '#ffd166');
+    aRect(g, px - 4.4, py - 4.7, 4.6, 1.2, '#fff0b8');
+    const sx = px, sy = py - 1.4;
+    const star = [];
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 4;
+      const r = i % 2 === 0 ? 4.5 : 1.95;
+      star.push([sx + Math.cos(a) * r, sy + Math.sin(a) * r]);
+    }
+    fillPoly3(g, star, O);
+    const star2 = star.map(p => [sx + (p[0] - sx) * 0.64, sy + (p[1] - sy) * 0.64]);
+    fillPoly3(g, star2, '#ffe066');
+    aEll(g, sx, sy, 1.05, 1.05, '#fff8e0');
+  }
+}
+
 /* ---------- ОТРИСОВКА В БУФЕР ---------- */
 function renderCatArt(sk, pose, opts) {
   opts = opts || {};
@@ -722,20 +800,29 @@ function renderCatArt(sk, pose, opts) {
   g.imageSmoothingEnabled = false;
   g.translate(CAT_XOFF, CAT_YOFF);
   const acc = opts.acc || 'none';
+  const neck = opts.neck || 'none';
+  const paw = opts.paw || 'none';
   if (pose === 'run') {
     const f = ((Math.floor(opts.frame || 0) % 6) + 6) % 6;
     drawRun3(g, sk, f);
-    if (acc !== 'none') {
-      const bob = [0, -2, -2, 0, -2, -2][f];
-      const nod = [0, 0, 1, 0, 0, 1][f];
-      drawAcc3(g, acc, sk, 61, 33 + bob + nod, 20, 16.5, 0.09);
+    const bob = [0, -2, -2, 0, -2, -2][f];
+    const nod = [0, 0, 1, 0, 0, 1][f];
+    if (acc !== 'none') drawAcc3(g, acc, sk, 61, 33 + bob + nod, 20, 16.5, 0.09);
+    if (neck !== 'none') drawNeck3(g, neck, 58, 50.5 + bob, 13, 5.2);
+    if (paw !== 'none') {
+      const S1 = [10, 6, -2, -9, -6, 2], L1 = [0, 0, 1, 4, 7, 4];
+      drawPaw3(g, paw, 55 + S1[f], 84 - L1[f]);
     }
   } else if (pose === 'jump') {
     drawJump3(g, sk);
     if (acc !== 'none') drawAcc3(g, acc, sk, 61, 34, 20, 16.5, 0.04);
+    if (neck !== 'none') drawNeck3(g, neck, 58, 51.5, 13, 5.2);
+    if (paw !== 'none') drawPaw3(g, paw, 55, 84);
   } else {
     drawSit3(g, sk, opts);
     if (acc !== 'none') drawAcc3(g, acc, sk, 54, 35, 24, 20.5, 0);
+    if (neck !== 'none') drawNeck3(g, neck, 54, 55, 13.5, 5.6);
+    if (paw !== 'none') drawPaw3(g, paw, 48, 83.5);
   }
   return c;
 }
@@ -746,7 +833,7 @@ const PC_SPR_SCALE = 3;
 const pcSpriteCache = {};
 function pcSprite(skinId, pose, opts) {
   opts = opts || {};
-  const key = skinId + '|' + pose + '|' + (opts.frame | 0) + '|' + (opts.acc || 'none') + '|' + (opts.sleepy ? 's' : '') + (opts.blink ? 'b' : '');
+  const key = skinId + '|' + pose + '|' + (opts.frame | 0) + '|' + (opts.acc || 'none') + '|' + (opts.neck || 'none') + '|' + (opts.paw || 'none') + '|' + (opts.sleepy ? 's' : '') + (opts.blink ? 'b' : '');
   if (pcSpriteCache[key]) return pcSpriteCache[key];
   const sk = (SKINS[skinId] || SKINS.grey);
   const art = renderCatArt(sk, pose, opts);

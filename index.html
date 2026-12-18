@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Comfortaa:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div id="app">
@@ -62,11 +62,12 @@
 <div class="overlay" id="ovMenu">
   <div class="card menu-card">
     <nav class="tabs" id="tabs">
-      <button type="button" data-tab="home">Игра</button>
-      <button type="button" data-tab="upgrades">Прокачка</button>
-      <button type="button" data-tab="pets">Питомцы</button>
-      <button type="button" data-tab="skins">Скины</button>
-      <button type="button" data-tab="board">Рейтинг</button>
+      <button type="button" data-tab="home"><span class="tab-ico">🎮</span><span class="tab-txt">Игра</span></button>
+      <button type="button" data-tab="upgrades"><span class="tab-ico">🚀</span><span class="tab-txt">Прокачка</span></button>
+      <button type="button" data-tab="pets"><span class="tab-ico">🐾</span><span class="tab-txt">Питомцы</span></button>
+      <button type="button" data-tab="skins"><span class="tab-ico">🎨</span><span class="tab-txt">Скины</span></button>
+      <button type="button" data-tab="accessories"><span class="tab-ico">🎀</span><span class="tab-txt">Аксессуары</span></button>
+      <button type="button" data-tab="board"><span class="tab-ico">🏆</span><span class="tab-txt">Рейтинг</span></button>
     </nav>
     <div id="panel" class="panel"></div>
   </div>
@@ -98,6 +99,7 @@
       <div class="over-stat"><span id="overXpLabel"></span><b id="overXp">0</b></div>
     </div>
     <p class="levelup hidden" id="overLevelUp"></p>
+    <p class="levelup unlockline hidden" id="overUnlock"></p>
     <div class="btn-row">
       <button type="button" class="btn btn-primary" id="againBtn">Ещё раз 🍰</button>
       <button type="button" class="btn btn-alt" id="overMenuBtn">В меню</button>
@@ -123,8 +125,10 @@
   </div>
 </div>
 
-<script src="data.js?v=8"></script>
-<script src="pixelcats.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="data.js?v=9"></script>
+<script src="pixelcats.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>

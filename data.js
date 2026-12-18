@@ -4,7 +4,7 @@ const I18N = {
   ru: {
     brand: 'Кот и Тортики',
     tagline: 'кондитерский раннер',
-    tabs: { home: 'Игра', upgrades: 'Прокачка', pets: 'Питомцы', skins: 'Скины', board: 'Рейтинг' },
+    tabs: { home: 'Игра', upgrades: 'Прокачка', pets: 'Питомцы', skins: 'Скины', accessories: 'Аксессуары', board: 'Рейтинг' },
     home: {
       heroTitle: 'Беги по тортикам!',
       heroSub: 'Серый кот мчится по кондитерской вселенной. Перепрыгивай пропасти, собирай сладости и расти своего котёнка.',
@@ -106,11 +106,30 @@ const I18N = {
     },
     skins: {
       title: 'Гардероб котика',
-      sub: 'Окрас активного котика: {pet}. Скин выбирается при заведении, а поменять его можно за 40 🍬.',
+      sub: 'Окрас активного котика: {pet}. Открыто {own} из {all} окрасов · смена окраса стоит {cost} 🍬.',
       apply: 'Надеть',
       applied: 'Надето',
       change: 'Сменить · {cost} 🍬',
-      poor: 'Нужно ещё {n} 🍬'
+      buy: 'Купить · {cost} 🍬',
+      poor: 'Нужно ещё {n} 🍬',
+      locked: 'Закрыт',
+      unlockAch: 'Награда: {name}',
+      free: 'Бесплатно'
+    },
+    acc: {
+      title: 'Аксессуары',
+      sub: 'Наряжай котика: на голову, шею и лапку можно надеть по одной вещи. Часть украшений продаётся за сладости, часть — награды за достижения.',
+      preview: 'Образ котика',
+      slot: { head: 'Голова', neck: 'Шея', paw: 'Лапка' },
+      equip: 'Надеть',
+      unequip: 'Снять',
+      equipped: 'Надето',
+      buy: 'Купить · {cost} 🍬',
+      poor: 'Нужно ещё {n} 🍬',
+      none: 'Пока пусто',
+      needAch: 'Награда: {name}',
+      progress: 'Открыто {own} из {all}',
+      got: 'Получено'
     },
     over: {
       title: 'Ой! Котик устал и присел отдохнуть 🙀',
@@ -119,6 +138,7 @@ const I18N = {
       xpLabel: 'Опыт котёнка',
       record: 'Новый рекорд! 🏆',
       levelUp: 'Котёнок подрос! Теперь уровень {lvl} 🎉',
+      unlocked: 'Открыто:',
       again: 'Ещё раз 🍰',
       menu: 'В меню'
     },
@@ -142,7 +162,7 @@ const I18N = {
   en: {
     brand: 'Cat & Cakes',
     tagline: 'pastry platform runner',
-    tabs: { home: 'Play', upgrades: 'Upgrades', pets: 'Pets', skins: 'Skins', board: 'Rating' },
+    tabs: { home: 'Play', upgrades: 'Upgrades', pets: 'Pets', skins: 'Skins', accessories: 'Accessories', board: 'Rating' },
     home: {
       heroTitle: 'Run across the cakes!',
       heroSub: 'A grey cat dashes through a pastry universe. Leap over gaps, collect sweets and raise your kitten.',
@@ -244,11 +264,30 @@ const I18N = {
     },
     skins: {
       title: 'Cat wardrobe',
-      sub: 'Coat of the active cat: {pet}. The skin is chosen at adoption, and changing it costs 40 🍬.',
+      sub: 'Coat of the active cat: {pet}. Unlocked {own} of {all} coats · changing a coat costs {cost} 🍬.',
       apply: 'Wear',
       applied: 'Wearing',
-      change: 'Change · {cost} 🍬',
-      poor: 'Need {n} more 🍬'
+      change: 'Switch · {cost} 🍬',
+      buy: 'Buy · {cost} 🍬',
+      poor: 'Need {n} more 🍬',
+      locked: 'Locked',
+      unlockAch: 'Reward: {name}',
+      free: 'Free'
+    },
+    acc: {
+      title: 'Accessories',
+      sub: 'Dress up your cat: one item for the head, one for the neck and one for a paw. Some trinkets are sold for sweets, others are rewards for achievements.',
+      preview: 'Cat look',
+      slot: { head: 'Head', neck: 'Neck', paw: 'Paw' },
+      equip: 'Equip',
+      unequip: 'Remove',
+      equipped: 'Equipped',
+      buy: 'Buy · {cost} 🍬',
+      poor: 'Need {n} more 🍬',
+      none: 'Empty',
+      needAch: 'Reward: {name}',
+      progress: 'Unlocked {own} of {all}',
+      got: 'Obtained'
     },
     over: {
       title: 'Oops! The cat got tired and sat down to rest 🙀',
@@ -257,6 +296,7 @@ const I18N = {
       xpLabel: 'Kitten XP',
       record: 'New record! 🏆',
       levelUp: 'Your kitten grew up! Now level {lvl} 🎉',
+      unlocked: 'Unlocked:',
       again: 'Again 🍰',
       menu: 'Menu'
     },
@@ -280,7 +320,7 @@ const I18N = {
   es: {
     brand: 'Gato y Pasteles',
     tagline: 'runner pastelero',
-    tabs: { home: 'Jugar', upgrades: 'Mejoras', pets: 'Mascotas', skins: 'Aspectos', board: 'Ranking' },
+    tabs: { home: 'Jugar', upgrades: 'Mejoras', pets: 'Mascotas', skins: 'Aspectos', accessories: 'Accesorios', board: 'Ranking' },
     home: {
       heroTitle: '¡Corre por los pasteles!',
       heroSub: 'Un gato gris corre por un universo de repostería. Salta los huecos, recoge dulces y cría a tu gatito.',
@@ -382,11 +422,30 @@ const I18N = {
     },
     skins: {
       title: 'Guardarropa gatuno',
-      sub: 'Pelaje del gato activo: {pet}. El aspecto se elige al adoptar y cambiarlo cuesta 40 🍬.',
+      sub: 'Pelaje del gato activo: {pet}. Desbloqueados {own} de {all} pelajes · cambiar de pelaje cuesta {cost} 🍬.',
       apply: 'Poner',
       applied: 'Puesto',
       change: 'Cambiar · {cost} 🍬',
-      poor: 'Faltan {n} 🍬'
+      buy: 'Comprar · {cost} 🍬',
+      poor: 'Faltan {n} 🍬',
+      locked: 'Bloqueado',
+      unlockAch: 'Premio: {name}',
+      free: 'Gratis'
+    },
+    acc: {
+      title: 'Accesorios',
+      sub: 'Viste a tu gato: una pieza para la cabeza, otra para el cuello y otra para una pata. Unos adornos se compran con dulces y otros son premios por logros.',
+      preview: 'Look del gato',
+      slot: { head: 'Cabeza', neck: 'Cuello', paw: 'Pata' },
+      equip: 'Poner',
+      unequip: 'Quitar',
+      equipped: 'Puesto',
+      buy: 'Comprar · {cost} 🍬',
+      poor: 'Faltan {n} 🍬',
+      none: 'Vacío',
+      needAch: 'Premio: {name}',
+      progress: 'Desbloqueados {own} de {all}',
+      got: 'Conseguido'
     },
     over: {
       title: '¡Uy! El gato se cansó y se sentó a descansar 🙀',
@@ -395,6 +454,7 @@ const I18N = {
       xpLabel: 'XP del gatito',
       record: '¡Nuevo récord! 🏆',
       levelUp: '¡Tu gatito creció! Ahora es nivel {lvl} 🎉',
+      unlocked: 'Desbloqueado:',
       again: 'Otra vez 🍰',
       menu: 'Menú'
     },
@@ -531,6 +591,53 @@ const SKINS = {
 
 const SKIN_ORDER = ['grey', 'ginger', 'white', 'night', 'siamese', 'pink', 'tuxedo', 'choco', 'peach', 'lemon', 'mint', 'lavender', 'blue', 'calico', 'cow', 'tortie', 'socks', 'cream'];
 SKIN_ORDER.forEach(id => { SKINS[id].id = id; });
+
+/* Что нужно, чтобы открыть окрас: 'free' — доступен сразу, { buy: N } — купить за сладости, { ach: id } — награда за достижение */
+const SKIN_UNLOCK = {
+  grey: 'free', ginger: 'free', white: 'free', night: 'free', pink: 'free',
+  blue: { buy: 120 }, lemon: { buy: 120 }, peach: { buy: 140 }, mint: { buy: 150 }, lavender: { buy: 150 },
+  cream: { buy: 160 }, choco: { buy: 180 }, cow: { buy: 220 }, calico: { buy: 300 },
+  siamese: { ach: 'run1000' }, socks: { ach: 'run2000' }, tortie: { ach: 'sweets300' }, tuxedo: { ach: 'top3' }
+};
+SKIN_ORDER.forEach(id => { SKINS[id].unlock = SKIN_UNLOCK[id] || 'free'; });
+
+/* Достижения: открывают окрасы и аксессуары */
+const ACHIEVEMENTS = {
+  run1000: { icon: '🏃', name: { ru: 'Первая тысяча', en: 'First Thousand', es: 'Primer millar' }, desc: { ru: 'Пробежать 1000 м в одном забеге', en: 'Run 1000 m in a single run', es: 'Correr 1000 m en una sola carrera' } },
+  run1500: { icon: '🏅', name: { ru: 'Полторы тысячи', en: 'Fifteen Hundred', es: 'Mil quinientos' }, desc: { ru: 'Пробежать 1500 м в одном забеге', en: 'Run 1500 m in a single run', es: 'Correr 1500 m en una sola carrera' } },
+  run2000: { icon: '🚀', name: { ru: 'Две тысячи', en: 'Two Thousand', es: 'Dos millares' }, desc: { ru: 'Пробежать 2000 м в одном забеге', en: 'Run 2000 m in a single run', es: 'Correr 2000 m en una sola carrera' } },
+  run3000: { icon: '🔥', name: { ru: 'Три тысячи', en: 'Three Thousand', es: 'Tres millares' }, desc: { ru: 'Пробежать 3000 м в одном забеге', en: 'Run 3000 m in a single run', es: 'Correr 3000 m en una sola carrera' } },
+  sweets300: { icon: '🍭', name: { ru: 'Сладкоежка', en: 'Sweet Tooth', es: 'Goloso' }, desc: { ru: 'Собрать 300 сладостей за один забег', en: 'Collect 300 sweets in a single run', es: 'Recoger 300 dulces en una sola carrera' } },
+  sweets500: { icon: '🍬', name: { ru: 'Сладкий рекорд', en: 'Sweet Record', es: 'Récord dulce' }, desc: { ru: 'Собрать 500 сладостей за один забег', en: 'Collect 500 sweets in a single run', es: 'Recoger 500 dulces en una sola carrera' } },
+  top3: { icon: '🏆', name: { ru: 'Бронзовый пьедестал', en: 'Podium Finish', es: 'Podio' }, desc: { ru: 'Войти в топ-3 мирового рейтинга', en: 'Reach the global top 3', es: 'Entrar en el top 3 mundial' } },
+  top1: { icon: '🥇', name: { ru: 'Чемпион', en: 'Champion', es: 'Campeón' }, desc: { ru: 'Занять 1-е место в мировом рейтинге', en: 'Take 1st place in the global rating', es: 'Lograr el 1.er puesto en la clasificación mundial' } }
+};
+
+/* Аксессуары: слот head / neck / paw, по одному на слот */
+const ACC_SLOTS = ['head', 'neck', 'paw'];
+const ACCESSORIES = [
+  { id: 'bow', slot: 'head', icon: '🎀', unlock: { buy: 150 },
+    name: { ru: 'Бантик', en: 'Pink Bow', es: 'Lazo rosa' },
+    desc: { ru: 'Милый розовый бантик у ушка.', en: 'A cute pink bow by the ear.', es: 'Un lindo lazo rosa junto a la oreja.' } },
+  { id: 'chef', slot: 'head', icon: '👨‍🍳', unlock: { ach: 'run3000' },
+    name: { ru: 'Колпак повара', en: 'Chef Hat', es: 'Gorro de chef' },
+    desc: { ru: 'Пышный белый колпак кондитера.', en: 'A fluffy white pastry-chef toque.', es: 'Un esponjoso gorro blanco de repostero.' } },
+  { id: 'crown', slot: 'head', icon: '👑', unlock: { ach: 'top1' },
+    name: { ru: 'Корона', en: 'Golden Crown', es: 'Corona dorada' },
+    desc: { ru: 'Золотая корона с самоцветами — только для чемпиона.', en: 'A golden crown with gems — for the champion only.', es: 'Una corona dorada con gemas, solo para el campeón.' } },
+  { id: 'bell', slot: 'neck', icon: '🔔', unlock: { buy: 200 },
+    name: { ru: 'Ошейник с бубенчиком', en: 'Bell Collar', es: 'Collar con cascabel' },
+    desc: { ru: 'Красный ошейник с золотым бубенчиком.', en: 'A red collar with a golden bell.', es: 'Un collar rojo con un cascabel dorado.' } },
+  { id: 'pearls', slot: 'neck', icon: '📿', unlock: { ach: 'sweets500' },
+    name: { ru: 'Жемчужное ожерелье', en: 'Pearl Necklace', es: 'Collar de perlas' },
+    desc: { ru: 'Нитка жемчуга для самых сладких рекордов.', en: 'A string of pearls for the sweetest records.', es: 'Un hilo de perlas para los récords más dulces.' } },
+  { id: 'ribbon', slot: 'paw', icon: '🎗️', unlock: { buy: 120 },
+    name: { ru: 'Ленточка на лапке', en: 'Paw Ribbon', es: 'Cinta en la pata' },
+    desc: { ru: 'Аккуратная розовая ленточка с бантиком.', en: 'A neat pink ribbon with a tiny bow.', es: 'Una cinta rosa con un pequeño lazo.' } },
+  { id: 'bracelet', slot: 'paw', icon: '✨', unlock: { ach: 'run1500' },
+    name: { ru: 'Золотой браслет', en: 'Golden Bracelet', es: 'Pulsera dorada' },
+    desc: { ru: 'Блестящий браслет со звёздочкой.', en: 'A shiny bracelet with a little star.', es: 'Una pulsera brillante con una estrellita.' } }
+];
 
 /* Таланты котят: талант задаёт характеристики питомца */
 const CAT_TRAITS = [

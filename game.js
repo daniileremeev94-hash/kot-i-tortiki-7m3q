@@ -10,7 +10,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[(Math.random() * arr.length) | 0];
 const mod = (n, m) => ((n % m) + m) % m;
 
-const VIEW_W = 960, VIEW_H = 540;
+let VIEW_W = 960;
+const VIEW_H = 540;
+const VIEW_W_MIN = 820, VIEW_W_MAX = 2200;
+/* Насколько камера «ведёт» котика: на широком экране котик левее, чтобы впереди было больше карты */
+function camLeadX() { return Math.max(240, Math.round(VIEW_W * 0.2708)); }
 const PX_PER_M = 40;
 const GRAV = 2200;
 const BASE_SPEED = 250;
@@ -44,7 +48,7 @@ const BIOME_BLEND = 45;
 
 /* ---------------- ПРОФИЛЬ ---------------- */
 const LS_KEY = 'cat-cakes-runner-v1';
-const PROFILE_V = 4;
+const PROFILE_V = 5;
 const CAT_NAME_MAX = 16;
 const LB_BASE = 'https://textdb.dev/api/data/b2a4ba88-9f9a-4273-b252-72f70618a4f7';
 
@@ -196,7 +200,11 @@ function makeDefaultProfile() {
     xp: 0,
     best: 0,
     bestSweets: 0,
-    sound: true
+    sound: true,
+    skins: SKIN_ORDER.filter(id => SKINS[id].unlock === 'free'),
+    ownedAcc: [],
+    gear: { head: 'none', neck: 'none', paw: 'none' },
+    ach: {}
   };
 }
 
@@ -252,6 +260,30 @@ function loadProfile() {
   if (!(saved.v >= 4)) {
     const act = p.cats.find(c => c.id === p.activeCat) || p.cats[0];
     if (act) act.upgrades = legacyUp;
+  }
+
+  // Гардероб: открытые окрасы, аксессуары, надетое и достижения
+  const ownedSk = new Set(SKIN_ORDER.filter(id => SKINS[id].unlock === 'free'));
+  if (Array.isArray(saved.skins)) saved.skins.forEach(id => { if (SKIN_ORDER.includes(id)) ownedSk.add(id); });
+  cats.forEach(c => { if (SKIN_ORDER.includes(c.skin)) ownedSk.add(c.skin); });
+  p.skins = SKIN_ORDER.filter(id => ownedSk.has(id));
+  p.ach = {};
+  if (saved.ach && typeof saved.ach === 'object') {
+    Object.keys(ACHIEVEMENTS).forEach(id => { if (saved.ach[id]) p.ach[id] = 1; });
+  }
+  const accIds = ACCESSORIES.map(a => a.id);
+  p.ownedAcc = [];
+  if (Array.isArray(saved.ownedAcc)) saved.ownedAcc.forEach(id => { if (accIds.includes(id) && !p.ownedAcc.includes(id)) p.ownedAcc.push(id); });
+  grantAchRewards(p);
+  p.gear = { head: 'none', neck: 'none', paw: 'none' };
+  if (saved.gear && typeof saved.gear === 'object') {
+    for (const slot of ACC_SLOTS) {
+      const id = saved.gear[slot];
+      if (id && id !== 'none') {
+        const a = accById(id);
+        if (a && a.slot === slot && p.ownedAcc.includes(id)) p.gear[slot] = id;
+      }
+    }
   }
   return p;
 }
@@ -322,6 +354,7 @@ function loadBoard() {
     rating.fetchedAt = Date.now();
     const own = myBoardEntry();
     rating.list = own ? mergeOwnScore(list, own) : list;
+    checkBoardAchievements();
     boardRefreshUI();
   }).catch(() => {
     rating.status = 'error';
@@ -350,6 +383,7 @@ function submitScore() {
     rating.fetchedAt = Date.now();
     const own = myBoardEntry();
     rating.list = own ? mergeOwnScore(sanitizeScores(fresh), own) : sanitizeScores(fresh);
+    checkBoardAchievements();
     boardRefreshUI();
   }).catch(() => {
     if (rating.status === 'idle') rating.error = true;
@@ -391,6 +425,75 @@ function getActiveCat() {
 function activeSkinId() {
   const c = getActiveCat();
   return c && SKINS[c.skin] ? c.skin : 'grey';
+}
+function skinOwned(id) { return SKIN_ORDER.includes(id) && (profile.skins || []).includes(id); }
+function accById(id) { return ACCESSORIES.find(a => a.id === id) || null; }
+function accOwned(id) { return (profile.ownedAcc || []).includes(id); }
+function activeGear() { return profile.gear || { head: 'none', neck: 'none', paw: 'none' }; }
+/* Выдать награды за уже полученные достижения (аксессуары и окрасы) */
+function grantAchRewards(p) {
+  p = p || profile;
+  const gotAcc = [], gotSkins = [];
+  if (!Array.isArray(p.ownedAcc)) p.ownedAcc = [];
+  if (!Array.isArray(p.skins)) p.skins = [];
+  for (const a of ACCESSORIES) {
+    if (a.unlock && a.unlock.ach && p.ach[a.unlock.ach] && !p.ownedAcc.includes(a.id)) { p.ownedAcc.push(a.id); gotAcc.push(a.id); }
+  }
+  for (const sid of SKIN_ORDER) {
+    const u = SKINS[sid].unlock;
+    if (u && u.ach && p.ach[u.ach] && !p.skins.includes(sid)) { p.skins.push(sid); gotSkins.push(sid); }
+  }
+  return { acc: gotAcc, skins: gotSkins };
+}
+function rewardNames(rw) {
+  const names = [];
+  if (!rw) return names;
+  (rw.acc || []).forEach(id => { const a = accById(id); if (a) names.push(a.icon + ' ' + loc(a.name)); });
+  (rw.skins || []).forEach(id => { if (SKINS[id]) names.push('🎨 ' + skinName(SKINS[id])); });
+  return names;
+}
+/* Достижения за забег: дистанция и собранные за забег сладости */
+function runAchievements(dist, sweets) {
+  const newA = [];
+  const set = (id, ok) => { if (ok && !profile.ach[id]) { profile.ach[id] = 1; newA.push(id); } };
+  set('run1000', dist >= 1000);
+  set('run1500', dist >= 1500);
+  set('run2000', dist >= 2000);
+  set('run3000', dist >= 3000);
+  set('sweets300', sweets >= 300);
+  set('sweets500', sweets >= 500);
+  const rw = newA.length ? grantAchRewards() : { acc: [], skins: [] };
+  if (newA.length) saveProfile();
+  return { ach: newA, acc: rw.acc, skins: rw.skins };
+}
+/* Достижения за мировой рейтинг: топ-3 и топ-1 (засчитываем, когда в рейтинге хотя бы 5 игроков) */
+function checkBoardAchievements() {
+  const list = rating.list || [];
+  const n = list.length;
+  const rank = list.findIndex(e => e.p === profile.pid);
+  if (n < 5 || rank < 0) return null;
+  const newA = [];
+  const set = (id, ok) => { if (ok && !profile.ach[id]) { profile.ach[id] = 1; newA.push(id); } };
+  set('top3', rank < 3);
+  set('top1', rank === 0);
+  if (!newA.length) return null;
+  const rw = grantAchRewards();
+  saveProfile();
+  const names = rewardNames(rw);
+  if (names.length) showToast('🏆 ' + t('over.unlocked') + ' ' + names.join(' · '));
+  return { ach: newA, acc: rw.acc, skins: rw.skins };
+}
+let toastTimer = null;
+function showToast(str) {
+  const el = $('toast'); if (!el) return;
+  el.textContent = str;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
+}
+function gearAchHint(achId) {
+  const a = ACHIEVEMENTS[achId];
+  return a ? (a.icon + ' ' + loc(a.desc)) : '';
 }
 function rollTrait() {
   const pool = CAT_TRAITS.filter(x => x.weight > 0);
@@ -512,7 +615,8 @@ function drawCat(c, cx, footY, scale, skin, o) {
   const run = !!o.running, air = !!o.airborne;
   const ole = skin.outline || '#3b2f4a';
   const art = scale * PC_ART_K;
-  const acc = o.accessory || 'none';
+  const gear = o.gear || {};
+  const acc = gear.head || o.accessory || 'none';
   // мягкая тень под лапками
   if (o.shadow !== false) {
     c.save();
@@ -540,7 +644,7 @@ function drawCat(c, cx, footY, scale, skin, o) {
   const sq = clamp(o.squash || 0, -0.6, 1);
   const sx = 1 + 0.16 * sq, sy = 1 - 0.18 * sq;
   const ax = (pose === 'sit') ? 54 : 48;
-  const spr = pcSprite(skin.id || 'grey', pose, { frame, acc, sleepy: sleeping, blink: sleeping ? false : blink });
+  const spr = pcSprite(skin.id || 'grey', pose, { frame, acc, neck: gear.neck || 'none', paw: gear.paw || 'none', sleepy: sleeping, blink: sleeping ? false : blink });
   c.save();
   c.translate(cx, footY);
   if (rot) c.rotate(rot);
@@ -600,7 +704,8 @@ function drawPreview(canvas, skinId, level, time) {
   // котик сидит анфас, иногда моргает; на голове — аксессуар роста
   const blink = Math.sin(time * 0.6 * 1.8 + 1.2) > 0.972;
   const sid = SKINS[skinId] ? skinId : 'grey';
-  const spr = pcSprite(sid, 'sit', { acc: st.acc, blink });
+  const gr = activeGear();
+  const spr = pcSprite(sid, 'sit', { acc: gr.head, neck: gr.neck, paw: gr.paw, blink });
   const art = k * 2.15 * st.scale;
   const fx = w / 2, fy = h - 10 * k;
   c.save();
@@ -1139,12 +1244,24 @@ const game = {
 
 function setupCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Логическая высота мира всегда 540, а ширина подстраивается под форму сцены:
+  // в горизонтальном режиме сцена шире — видно больше карты (как в «динозаврике» Chrome)
+  const wrap = $('stageWrap');
+  const r = wrap && wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : null;
+  let w = 960;
+  if (r && r.width > 40 && r.height > 40) w = Math.round(clamp(VIEW_H * r.width / r.height, VIEW_W_MIN, VIEW_W_MAX));
+  VIEW_W = w;
   cv.width = Math.round(VIEW_W * dpr);
   cv.height = Math.round(VIEW_H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
 }
 setupCanvas();
 addEventListener('resize', setupCanvas);
+addEventListener('orientationchange', () => setTimeout(setupCanvas, 80));
+if (typeof ResizeObserver !== 'undefined') {
+  try { new ResizeObserver(setupCanvas).observe($('stageWrap')); } catch (e) { /* ignore */ }
+}
 
 /* ---------------- ГЕНЕРАЦИЯ МИРА ---------------- */
 function makePlatform(x, w, y, extra) {
@@ -1452,7 +1569,7 @@ function startRun() {
   const cat = game.cat;
   cat.x = START_X; cat.y = START_PLAT_Y; cat.vy = 0; cat.grounded = true;
   cat.platform = first; cat.prop = null; cat.coyote = 0; cat.phase = 0; cat.land = 0; cat.runFrame = -1;
-  game.cameraX = cat.x - 260;
+  game.cameraX = cat.x - camLeadX();
   addSweet(230, START_PLAT_Y - 34, 'lollipop');
   addSweet(292, START_PLAT_Y - 34, 'candy');
   addSweet(354, START_PLAT_Y - 34, 'donut');
@@ -1679,7 +1796,7 @@ function updateRescue(dt) {
       sfxLand();
     }
   }
-  game.cameraX = c.x - 260;
+  game.cameraX = c.x - camLeadX();
   game.dist = Math.max(game.dist, Math.floor((c.x - START_X) / PX_PER_M));
   generateAhead();
 }
@@ -1700,11 +1817,12 @@ function endRun() {
   const isRecord = game.dist > profile.best;
   if (isRecord) profile.best = game.dist;
   if (game.runSweets > profile.bestSweets) profile.bestSweets = game.runSweets;
+  const unlocked = runAchievements(game.dist, game.runSweets);
   saveProfile();
   submitScore();
   updateWallet();
   $('hud').classList.add('hidden');
-  showGameOver({ xpGain, leveledUp, newLevel, isRecord });
+  showGameOver({ xpGain, leveledUp, newLevel, isRecord, unlocked });
   if (leveledUp) sfxLevelUp(); else sfxGameOver();
 }
 
@@ -1834,7 +1952,7 @@ function updatePlaying(dt) {
     c.runFrame = -1;
   }
 
-  game.cameraX = c.x - 260;
+  game.cameraX = c.x - camLeadX();
   game.dist = Math.max(game.dist, Math.floor((c.x - START_X) / PX_PER_M));
   generateAhead();
 
@@ -1971,7 +2089,7 @@ const BIOMES = [
 const HILLS_BG = [0, 1, 2, 1, 0, 2];
 
 function biomeAt(cam) {
-  const m = Math.max(0, (cam + 260 - START_X) / PX_PER_M);
+  const m = Math.max(0, (cam + camLeadX() - START_X) / PX_PER_M);
   const idx = Math.floor(m / BIOME_LEN) % BIOMES.length;
   const inBiome = m - Math.floor(m / BIOME_LEN) * BIOME_LEN;
   let blend = 0;
@@ -2242,38 +2360,43 @@ function drawBackgroundLayer(c, cam, pal) {
   c.fillStyle = sky;
   c.fillRect(0, 0, VIEW_W, VIEW_H);
 
-  // солнышко-зефирка
-  const sun = c.createRadialGradient(805, 92, 8, 805, 92, 210);
+  // солнышко-зефирка (справа, на любой ширине экрана)
+  const sunX = VIEW_W - 155;
+  const sun = c.createRadialGradient(sunX, 92, 8, sunX, 92, 210);
   sun.addColorStop(0, pal.sun[0]);
   sun.addColorStop(0.4, pal.sun[1]);
   sun.addColorStop(1, pal.sun[2]);
   c.fillStyle = sun;
-  c.fillRect(560, 0, 400, 330);
+  c.fillRect(sunX - 245, 0, 490, 330);
   c.fillStyle = pal.sunCore;
-  c.beginPath(); c.arc(805, 92, 46, 0, 6.283); c.fill();
+  c.beginPath(); c.arc(sunX, 92, 46, 0, 6.283); c.fill();
 
   // облака
   const offC = -mod(cam * 0.07 + time * 5, 340) - 140;
-  for (let i = 0; i < 5; i++) {
+  const nClouds = Math.ceil((VIEW_W + 380) / 340);
+  for (let i = 0; i < nClouds; i++) {
     drawCloud(c, offC + i * 340, 62 + (i % 3) * 54, 0.8 + (i % 2) * 0.35, pal.cloud);
   }
 
   // украшения биома на заднем плане (у каждого биома свои)
   const offL = -mod(cam * 0.17, 470) - 470;
-  for (let i = 0; i < 4; i++) {
+  const nDecor = Math.ceil((VIEW_W + 940) / 470);
+  for (let i = 0; i < nDecor; i++) {
     drawBiomeDecor(c, offL + i * 470 + 140, 560, i, pal);
   }
 
   // зефирные холмы
   const offH = -mod(cam * 0.24, 420) - 420;
-  for (let i = 0; i < 4; i++) {
+  const nHills = Math.ceil((VIEW_W + 840) / 420);
+  for (let i = 0; i < nHills; i++) {
     const idx = i % HILLS_BG.length;
     drawHill(c, offH + i * 420 + 120 + (idx % 2) * 60, 565, 235, 155 + (idx % 3) * 16, pal.hills[HILLS_BG[idx]]);
   }
 
   // парящая посыпка
   c.save();
-  for (let i = 0; i < 14; i++) {
+  const nFloat = Math.round(14 + (VIEW_W - 960) / 65);
+  for (let i = 0; i < nFloat; i++) {
     const x = mod(i * 173.7 - cam * 0.42, VIEW_W + 120) - 60;
     const y = 46 + mod(i * 97.3, 340) + Math.sin(time * 1.2 + i) * 7;
     const rot = i * 0.7 + time * 0.12;
@@ -2290,7 +2413,8 @@ function drawBackgroundLayer(c, cam, pal) {
 
   // кремовое море внизу
   const offF = -mod(cam * 0.72, 150) - 150;
-  for (let i = 0; i < 9; i++) {
+  const nSea = Math.ceil((VIEW_W + 320) / 150);
+  for (let i = 0; i < nSea; i++) {
     const x = offF + i * 150 + Math.sin(time * 1.3 + i) * 5;
     c.fillStyle = pal.cream[0];
     c.beginPath(); c.arc(x, 553, 52, 0, 6.283); c.fill();
@@ -2300,7 +2424,8 @@ function drawBackgroundLayer(c, cam, pal) {
     c.beginPath(); c.arc(x + 118, 556, 34, 0, 6.283); c.fill();
   }
   c.save();
-  for (let i = 0; i < 16; i++) {
+  const nBits = Math.round(16 + (VIEW_W - 960) / 55);
+  for (let i = 0; i < nBits; i++) {
     const x = mod(i * 113 - cam * 0.72, VIEW_W + 60) - 30;
     const y = 514 + (i % 3) * 12;
     c.save();
@@ -2454,23 +2579,27 @@ function starPath(c, x, y, R, r, n) {
 const IDLE_PLATS = [
   makePlatform(-90, 620, 424, { style: 0 }),
   makePlatform(610, 250, 356, { style: 1 }),
-  makePlatform(940, 280, 408, { style: 4 })
+  makePlatform(940, 280, 408, { style: 4 }),
+  makePlatform(1300, 300, 392, { style: 2 }),
+  makePlatform(1680, 330, 366, { style: 3 })
 ];
 const IDLE_SWEETS = [
   { x: 560, y: 316, type: 'lollipop', phase: 0.4 },
   { x: 738, y: 292, type: 'macaron', phase: 1.7 },
-  { x: 1010, y: 344, type: 'donut', phase: 3.1 }
+  { x: 1010, y: 344, type: 'donut', phase: 3.1 },
+  { x: 1390, y: 352, type: 'candy', phase: 0.9 },
+  { x: 1460, y: 356, type: 'lollipop', phase: 2.2 },
+  { x: 1720, y: 326, type: 'macaron', phase: 1.1 },
+  { x: 1800, y: 330, type: 'donut', phase: 2.6 }
 ];
 
 function drawIdleScene(c) {
-  drawPlatform(c, IDLE_PLATS[0], 0);
-  drawPlatform(c, IDLE_PLATS[1], 0);
-  drawPlatform(c, IDLE_PLATS[2], 0);
-  IDLE_SWEETS.forEach(s => drawSweet(c, s.x, s.y, s.type, game.time, s.phase));
+  IDLE_PLATS.forEach(p => { if (p.x - 90 < VIEW_W) drawPlatform(c, p, 0); });
+  IDLE_SWEETS.forEach(s => { if (s.x < VIEW_W + 30) drawSweet(c, s.x, s.y, s.type, game.time, s.phase); });
   const st = stageOf(levelInfo(profile.xp).level);
   const skin = SKINS[activeSkinId()] || SKINS.grey;
   drawCat(c, 268, 424, 1.35 * st.scale, skin, {
-    t: game.time, phase: game.time * 11, running: true, accessory: st.acc, shadow: true
+    t: game.time, phase: game.time * 11, running: true, gear: activeGear(), shadow: true
   });
 }
 
@@ -2691,12 +2820,12 @@ function drawGameWorld(c) {
   c.globalAlpha = alpha;
   if (resc) {
     drawCat(c, cat.x - cam, cat.y, st.scale, skin, {
-      t: game.time, phase: cat.phase, running: false, airborne: false, accessory: st.acc, shadow: false,
+      t: game.time, phase: cat.phase, running: false, airborne: false, gear: activeGear(), shadow: false,
       rot: resc.rot || 0, sleepy: resc.phase === 'rest', squashY: resc.phase === 'rest' ? 0.95 : 1
     });
   } else {
     drawCat(c, cat.x - cam, cat.y, st.scale, skin, {
-      t: game.time, phase: cat.phase, running: cat.grounded, airborne: !cat.grounded, vy: cat.vy, accessory: st.acc, shadow: true,
+      t: game.time, phase: cat.phase, running: cat.grounded, airborne: !cat.grounded, vy: cat.vy, gear: activeGear(), shadow: true,
       squash: cat.land || 0,
       rot: slipping ? Math.sin(game.time * 22) * 0.22 * clamp(game.slip / 0.3, 0, 1) : 0,
       slip: game.slip
@@ -2764,7 +2893,11 @@ function renderStatic() {
   $('soundBtn').textContent = profile.sound ? '🔊' : '🔇';
   $('soundBtn').title = t('soundTitle');
   document.querySelectorAll('#langSwitch button').forEach(b => b.classList.toggle('on', b.dataset.lang === profile.lang));
-  document.querySelectorAll('#tabs button').forEach(b => { b.textContent = t('tabs.' + b.dataset.tab); });
+  document.querySelectorAll('#tabs button').forEach(b => {
+    const tx = b.querySelector('.tab-txt');
+    const label = t('tabs.' + b.dataset.tab);
+    if (tx) tx.textContent = label; else b.textContent = label;
+  });
   $('rotateHint').textContent = t('rotate');
   $('desktopHint').textContent = t('home.controlJump') + ': ' + t('home.controlJumpKeys') + ' · ' + t('home.controlPause') + ': ' + t('home.controlPauseKeys');
   $('hudUnit').textContent = t('mShort');
@@ -2952,21 +3085,86 @@ function skinsHTML() {
   const curSkin = activeSkinId();
   const lvl = levelInfo(profile.xp).level;
   const canPay = profile.sweets >= SKIN_CHANGE_COST;
-  let html = '<div class="section-head"><h2>' + t('skins.title') + '</h2><p class="sub">' + t('skins.sub', { pet: esc(cat.name) }) + '</p></div><div class="skins-grid">';
+  const ownedCount = SKIN_ORDER.filter(id => skinOwned(id)).length;
+  let html = '<div class="section-head"><h2><span class="h-ico">🎨</span>' + t('skins.title') + '</h2><p class="sub">' + t('skins.sub', { pet: esc(cat.name), own: ownedCount, all: SKIN_ORDER.length, cost: SKIN_CHANGE_COST }) + '</p></div><div class="skins-grid">';
   for (const sid of SKIN_ORDER) {
     const sk = SKINS[sid];
     const on = sid === curSkin;
+    const owned = skinOwned(sid);
+    const u = sk.unlock || 'free';
+    let badge = '', btn = '';
+    if (on) {
+      badge = '<span class="skin-badge on">✓</span>';
+      btn = '<button type="button" class="btn btn-sm btn-soft" disabled>✓ ' + t('skins.applied') + '</button>';
+    } else if (owned) {
+      badge = '<span class="skin-badge owned">✓</span>';
+      btn = '<button type="button" class="btn btn-sm ' + (canPay ? 'btn-primary' : '') + '" data-act="wear-skin" data-skin="' + sid + '"' + (canPay ? '' : ' disabled') + '>' + t('skins.change', { cost: SKIN_CHANGE_COST }) + '</button>' +
+            (canPay ? '' : '<span class="up-poor">' + t('skins.poor', { n: SKIN_CHANGE_COST - profile.sweets }) + '</span>');
+    } else if (u && u.buy) {
+      const can = profile.sweets >= u.buy;
+      badge = '<span class="skin-badge lock">🔒</span>';
+      btn = '<button type="button" class="btn btn-sm ' + (can ? 'btn-buy' : '') + '" data-act="buy-skin" data-skin="' + sid + '"' + (can ? '' : ' disabled') + '>' + t('skins.buy', { cost: u.buy }) + '</button>' +
+            (can ? '' : '<span class="up-poor">' + t('skins.poor', { n: u.buy - profile.sweets }) + '</span>');
+    } else {
+      badge = '<span class="skin-badge lock">🔒</span>';
+      btn = '<div class="lock-note">' + gearAchHint(u && u.ach) + '</div>';
+    }
     html += '' +
-      '<div class="skin-card ' + (on ? 'on' : '') + '">' +
-        '<div class="preview-box">' + previewCanvas(sid, lvl, 200) + '</div>' +
-        '<div class="skin-name">' + skinName(sk) + '</div>' +
-        (on
-          ? '<button type="button" class="btn btn-sm btn-alt" disabled>✓ ' + t('skins.applied') + '</button>'
-          : '<button type="button" class="btn btn-sm ' + (canPay ? 'btn-primary' : '') + '" data-act="wear-skin" data-skin="' + sid + '"' + (canPay ? '' : ' disabled') + '>' + t('skins.change', { cost: SKIN_CHANGE_COST }) + '</button>' +
-            (canPay ? '' : '<span class="up-poor">' + t('skins.poor', { n: SKIN_CHANGE_COST - profile.sweets }) + '</span>')) +
+      '<div class="skin-card ' + (on ? 'on ' : '') + (owned ? '' : 'locked') + '">' +
+        '<div class="preview-box"><div class="preview-wrap">' + previewCanvas(sid, lvl, 200) + badge + '</div></div>' +
+        '<div class="skin-name">' + esc(skinName(sk)) + '</div>' +
+        '<div class="skin-act">' + btn + '</div>' +
       '</div>';
   }
   html += '</div>';
+  return html;
+}
+
+function accessoriesHTML() {
+  const god = activeGear();
+  const ownedCount = ACCESSORIES.filter(a => accOwned(a.id)).length;
+  const lvl = levelInfo(profile.xp).level;
+  const slotIco = { head: '👒', neck: '📿', paw: '🐾' };
+  let html = '<div class="section-head"><h2><span class="h-ico">🎀</span>' + t('acc.title') + '</h2><p class="sub">' + t('acc.sub') + '</p></div>';
+  html += '<div class="acc-top">' +
+    '<div class="preview-box acc-preview">' + previewCanvas(activeSkinId(), lvl, 220) + '</div>' +
+    '<div class="acc-summary">' +
+      '<div class="acc-sum-title">✨ ' + t('acc.preview') + ' · ' + esc(getActiveCat().name) + '</div>' +
+      '<div class="acc-progress"><span>' + t('acc.progress', { own: ownedCount, all: ACCESSORIES.length }) + '</span><div class="acc-bar"><i style="width:' + Math.round(ownedCount / ACCESSORIES.length * 100) + '%"></i></div></div>' +
+      ACC_SLOTS.map(slot => {
+        const id = god[slot];
+        const a = id && id !== 'none' ? accById(id) : null;
+        return '<div class="acc-equipped"><span class="acc-slot-ico">' + slotIco[slot] + '</span><b>' + t('acc.slot.' + slot) + ':</b> ' + (a ? (a.icon + ' ' + esc(loc(a.name))) : '<span class="acc-empty">' + t('acc.none') + '</span>') + '</div>';
+      }).join('') +
+    '</div>' +
+  '</div>';
+  for (const slot of ACC_SLOTS) {
+    html += '<div class="acc-group"><div class="acc-group-title"><span>' + slotIco[slot] + '</span>' + t('acc.slot.' + slot) + '</div><div class="acc-grid">';
+    for (const a of ACCESSORIES) {
+      if (a.slot !== slot) continue;
+      const on = god[slot] === a.id;
+      const owned = accOwned(a.id);
+      const u = a.unlock || {};
+      let btn = '';
+      if (on) {
+        btn = '<button type="button" class="btn btn-sm btn-soft" data-act="acc-unequip" data-slot="' + slot + '">' + t('acc.unequip') + '</button>';
+      } else if (owned) {
+        btn = '<button type="button" class="btn btn-sm btn-primary" data-act="acc-equip" data-acc="' + a.id + '">' + t('acc.equip') + '</button>';
+      } else if (u.buy) {
+        const can = profile.sweets >= u.buy;
+        btn = '<button type="button" class="btn btn-sm ' + (can ? 'btn-buy' : '') + '" data-act="acc-buy" data-acc="' + a.id + '"' + (can ? '' : ' disabled') + '>' + t('acc.buy', { cost: u.buy }) + '</button>' +
+              (can ? '' : '<span class="up-poor">' + t('acc.poor', { n: u.buy - profile.sweets }) + '</span>');
+      } else if (u.ach) {
+        btn = '<div class="lock-note">' + gearAchHint(u.ach) + '</div>';
+      }
+      html += '<div class="acc-card ' + (on ? 'on ' : '') + (owned ? '' : 'locked') + '">' +
+        '<div class="acc-ico">' + a.icon + '</div>' +
+        '<div class="acc-main"><div class="acc-name">' + esc(loc(a.name)) + (on ? ' <span class="acc-tag">✓ ' + t('acc.equipped') + '</span>' : '') + '</div><div class="acc-desc">' + esc(loc(a.desc)) + '</div></div>' +
+        '<div class="acc-act">' + btn + '</div>' +
+      '</div>';
+    }
+    html += '</div></div>';
+  }
   return html;
 }
 
@@ -3032,6 +3230,8 @@ function renderMenu(keepView) {
       if (active.dataset.up) focusSel += '[data-up="' + active.dataset.up + '"]';
       else if (active.dataset.cat) focusSel += '[data-cat="' + active.dataset.cat + '"]';
       else if (active.dataset.skin) focusSel += '[data-skin="' + active.dataset.skin + '"]';
+      else if (active.dataset.acc) focusSel += '[data-acc="' + active.dataset.acc + '"]';
+      else if (active.dataset.slot) focusSel += '[data-slot="' + active.dataset.slot + '"]';
     }
   }
   renderStatic();
@@ -3039,6 +3239,7 @@ function renderMenu(keepView) {
   if (currentTab === 'upgrades') panel.innerHTML = upgradesHTML();
   else if (currentTab === 'pets') panel.innerHTML = petsHTML();
   else if (currentTab === 'skins') panel.innerHTML = skinsHTML();
+  else if (currentTab === 'accessories') panel.innerHTML = accessoriesHTML();
   else if (currentTab === 'board') panel.innerHTML = boardHTML();
   else panel.innerHTML = homeHTML();
   panel.scrollTop = keepView ? prevScroll : 0;
@@ -3125,14 +3326,21 @@ function openNameModal(mode, catId, opts) {
     $('nameOkBtn').textContent = t('pets.adoptConfirm');
     inp.value = '';
     inp.placeholder = randomCatName(profile.lang);
-    // выбор окраса при заведении: потом скин меняется только за сладости
-    const defSkin = SKIN_ORDER[(Math.random() * SKIN_ORDER.length) | 0];
+    // выбор окраса при заведении: только уже открытые окрасы
+    const ownedSkins = SKIN_ORDER.filter(id => skinOwned(id));
+    const defSkin = ownedSkins[(Math.random() * ownedSkins.length) | 0] || 'grey';
     nameModal.skin = defSkin;
     if (pick) {
-      pick.innerHTML = '<div class="skin-pick-title">' + t('pets.skinPick') + '</div><div class="skin-pick-grid">' +
-        SKIN_ORDER.map(sid => '<button type="button" class="skin-opt' + (sid === defSkin ? ' on' : '') + '" data-skin-pick="' + sid + '" title="' + esc(skinName(SKINS[sid])) + '">' +
-          '<canvas class="preview mini" width="84" height="84" data-skin="' + sid + '" data-level="1"></canvas>' +
-          '<span>' + esc(skinName(SKINS[sid])) + '</span></button>').join('') + '</div>';
+      pick.innerHTML = '<div class="skin-pick-title">' + t('pets.skinPick') + ' · ' + t('acc.progress', { own: ownedSkins.length, all: SKIN_ORDER.length }) + '</div><div class="skin-pick-grid">' +
+        SKIN_ORDER.map(sid => {
+          const ok = skinOwned(sid);
+          const u = SKINS[sid].unlock || 'free';
+          let tip = skinName(SKINS[sid]);
+          if (!ok) tip += ' — ' + (u.buy ? t('skins.buy', { cost: u.buy }) : (u.ach ? loc(ACHIEVEMENTS[u.ach].desc) : t('skins.locked')));
+          return '<button type="button" class="skin-opt' + (sid === defSkin ? ' on ' : '') + (ok ? '' : ' locked') + '" data-skin-pick="' + sid + '"' + (ok ? '' : ' disabled') + ' title="' + esc(tip) + '">' +
+            '<canvas class="preview mini" width="84" height="84" data-skin="' + sid + '" data-level="1"></canvas>' +
+            '<span>' + (ok ? '' : '🔒 ') + esc(skinName(SKINS[sid])) + '</span></button>';
+        }).join('') + '</div>';
       pick.classList.remove('hidden');
     }
   } else {
@@ -3199,7 +3407,8 @@ function submitNameModal() {
     if (profile.sweets < cost) { closeNameModal(true); renderMenu(true); return; }
     profile.sweets -= cost;
     const id = 'cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    const skin = (nameModal.skin && SKINS[nameModal.skin]) ? nameModal.skin : SKIN_ORDER[(Math.random() * SKIN_ORDER.length) | 0];
+    const ownedSkins = SKIN_ORDER.filter(id => skinOwned(id));
+    const skin = (nameModal.skin && skinOwned(nameModal.skin)) ? nameModal.skin : (ownedSkins[(Math.random() * ownedSkins.length) | 0] || 'grey');
     const cat = makeCat({
       id,
       name: res.value || randomCatName(profile.lang),
@@ -3259,6 +3468,16 @@ function showGameOver(data) {
     lu.classList.remove('hidden');
   } else {
     lu.classList.add('hidden');
+  }
+  const ul = $('overUnlock');
+  if (ul) {
+    const names = rewardNames(data.unlocked);
+    if (names.length) {
+      ul.textContent = '🎉 ' + t('over.unlocked') + ' ' + names.join(' · ');
+      ul.classList.remove('hidden');
+    } else {
+      ul.classList.add('hidden');
+    }
   }
   $('ovOver').classList.remove('hidden');
 }
@@ -3331,13 +3550,53 @@ $('panel').addEventListener('click', e => {
   } else if (act === 'wear-skin') {
     const sid = btn.dataset.skin;
     const cat = getActiveCat();
-    if (!SKINS[sid] || !cat || activeSkinId() === sid) return;
+    if (!SKINS[sid] || !cat || activeSkinId() === sid || !skinOwned(sid)) return;
     if (profile.sweets < SKIN_CHANGE_COST) return;
     profile.sweets -= SKIN_CHANGE_COST;
     cat.skin = sid;
     saveProfile();
     sfxBuy();
     updateWallet();
+    renderMenu(true);
+  } else if (act === 'buy-skin') {
+    const sid = btn.dataset.skin;
+    const sk = SKINS[sid];
+    const cat = getActiveCat();
+    if (!sk || !cat || skinOwned(sid)) return;
+    const u = sk.unlock || {};
+    if (!u.buy || profile.sweets < u.buy) return;
+    profile.sweets -= u.buy;
+    if (!profile.skins.includes(sid)) profile.skins.push(sid);
+    cat.skin = sid; // купили — сразу надеваем
+    saveProfile();
+    sfxBuy();
+    updateWallet();
+    renderMenu(true);
+  } else if (act === 'acc-buy') {
+    const a = accById(btn.dataset.acc);
+    if (!a || accOwned(a.id)) return;
+    const u = a.unlock || {};
+    if (!u.buy || profile.sweets < u.buy) return;
+    profile.sweets -= u.buy;
+    profile.ownedAcc.push(a.id);
+    profile.gear[a.slot] = a.id; // купили — сразу надеваем
+    saveProfile();
+    sfxBuy();
+    updateWallet();
+    renderMenu(true);
+  } else if (act === 'acc-equip') {
+    const a = accById(btn.dataset.acc);
+    if (!a || !accOwned(a.id)) return;
+    profile.gear[a.slot] = a.id;
+    saveProfile();
+    sfxClick();
+    renderMenu(true);
+  } else if (act === 'acc-unequip') {
+    const slot = btn.dataset.slot;
+    if (!ACC_SLOTS.includes(slot)) return;
+    profile.gear[slot] = 'none';
+    saveProfile();
+    sfxClick();
     renderMenu(true);
   }
 });
@@ -3347,7 +3606,7 @@ $('nameSkins').addEventListener('click', e => {
   const b = e.target.closest('[data-skin-pick]');
   if (!b || !nameModal || nameModal.mode !== 'adopt') return;
   const sid = b.dataset.skinPick;
-  if (!SKINS[sid]) return;
+  if (!SKINS[sid] || !skinOwned(sid)) return;
   nameModal.skin = sid;
   sfxClick();
   $('nameSkins').querySelectorAll('.skin-opt').forEach(el => el.classList.toggle('on', el.dataset.skinPick === sid));
