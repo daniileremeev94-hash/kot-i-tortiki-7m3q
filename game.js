@@ -3290,7 +3290,7 @@ function boardHTML() {
   const localNote = '<div class="board-meta">' + t('board.localNote') + '</div>';
 
   let html = '' +
-    '<div class="section-head"><h2>' + t('board.title') + '</h2><p class="sub">' + t('board.sub') + '</p></div>' +
+    '<div class="section-head"><h2>' + t('board.title') + '</h2><p class="sub">' + (rating.mode === 'local' ? t('board.localSub') : t('board.sub')) + '</p></div>' +
     '<div class="board-me">' +
       '<div class="board-me-ico">👤</div>' +
       '<div class="board-me-main">' +

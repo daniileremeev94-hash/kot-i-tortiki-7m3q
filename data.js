@@ -104,7 +104,8 @@ const I18N = {
       changeNick: 'Сменить ник',
       you: 'Это ты',
       noBest: 'Ещё нет рекорда',
-      localNote: 'Локальный режим: общий рейтинг не подключён. Рекорд виден только на этом устройстве.'
+      localNote: 'Локальный режим: общий рейтинг не подключён. Рекорд виден только на этом устройстве.',
+      localSub: 'Твой личный рейтинг: рекорд хранится только на этом устройстве и никуда не отправляется.'
     },
     skins: {
       title: 'Гардероб котика',
@@ -264,7 +265,8 @@ const I18N = {
       changeNick: 'Change nickname',
       you: 'That is you',
       noBest: 'No record yet',
-      localNote: 'Local mode: the global rating is not connected. Your record is visible only on this device.'
+      localNote: 'Local mode: the global rating is not connected. Your record is visible only on this device.',
+      localSub: 'Your personal rating: the record is stored only on this device and is never sent anywhere.'
     },
     skins: {
       title: 'Cat wardrobe',
@@ -424,7 +426,8 @@ const I18N = {
       changeNick: 'Cambiar apodo',
       you: 'Eres tú',
       noBest: 'Aún no hay récord',
-      localNote: 'Modo local: el ranking global no está conectado. Tu récord solo se ve en este dispositivo.'
+      localNote: 'Modo local: el ranking global no está conectado. Tu récord solo se ve en este dispositivo.',
+      localSub: 'Tu ranking personal: el récord se guarda solo en este dispositivo y no se envía a ninguna parte.'
     },
     skins: {
       title: 'Guardarropa gatuno',
