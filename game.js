@@ -378,10 +378,29 @@ function loadBoard() {
     boardRefreshUI();
   });
 }
-/* Отправить свой рекорд одной записью. Сервер сам решает, обновлять ли её.
-   Ошибки не критичны: попробуем ещё раз позже. */
-let scoreSending = false, scoreAgain = false;
-function submitScore() {
+/* Запрос одноразового токена забега на сервере (защита рейтинга от подделки).
+   Возвращает промис, который резолвится в строку токена или null. */
+let runTokenPromise = null;
+function requestRunToken() {
+  runTokenPromise = null;
+  if (rating.mode !== 'remote') return;
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, LB_TIMEOUT) : null;
+  runTokenPromise = fetch(LB_API + '/run/start', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+    body: JSON.stringify({ v: 1, p: profile.pid }),
+    signal: ctrl ? ctrl.signal : undefined
+  })
+    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(data => (data && typeof data.token === 'string' && /^r-[a-f0-9]{24,48}$/.test(data.token)) ? data.token : null)
+    .catch(() => null)
+    .finally(() => { if (timer) clearTimeout(timer); });
+}
+/* Отправить свой рекорд одной записью. Для нового рекорда сервер требует
+   одноразовый токен забега (runToken — промис или строка). Ошибки не критичны. */
+let scoreSending = false, scoreAgain = false, queuedToken = null;
+function submitScore(runToken) {
   const entry = myBoardEntry();
   if (!entry) return;
   if (rating.mode === 'local') {
@@ -393,17 +412,26 @@ function submitScore() {
     return;
   }
   if (rating.status === 'ok') rating.list = mergeOwnScore(rating.list, entry);
-  if (scoreSending) { scoreAgain = true; return; }
+  if (scoreSending) { scoreAgain = true; if (runToken) queuedToken = runToken; return; }
   scoreSending = true;
-  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, LB_TIMEOUT) : null;
-  fetch(LB_API + '/score', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'accept': 'application/json' },
-    body: JSON.stringify({ v: 1, p: entry.p, n: entry.n, d: entry.d }),
-    signal: ctrl ? ctrl.signal : undefined
-  })
-    .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+  const tokenPromise = runToken
+    ? (typeof runToken.then === 'function' ? runToken : Promise.resolve(runToken))
+    : Promise.resolve(null);
+  tokenPromise
+    .then(tok => {
+      const payload = { v: 1, p: entry.p, n: entry.n, d: entry.d };
+      if (tok) payload.r = tok;
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { /* ignore */ } }, LB_TIMEOUT) : null;
+      return fetch(LB_API + '/score', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'accept': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
+      })
+        .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+        .finally(() => { if (timer) clearTimeout(timer); });
+    })
     .then(data => {
       rating.status = 'ok';
       rating.error = false;
@@ -418,9 +446,8 @@ function submitScore() {
       if (rating.status === 'idle') rating.error = true;
     })
     .finally(() => {
-      if (timer) clearTimeout(timer);
       scoreSending = false;
-      if (scoreAgain) { scoreAgain = false; submitScore(); }
+      if (scoreAgain) { scoreAgain = false; const q = queuedToken; queuedToken = null; submitScore(q); }
     });
 }
 
@@ -1607,6 +1634,7 @@ function startRun() {
   const st = effectiveStats();
   closeNameModal();
   game.state = 'playing';
+  requestRunToken();
   game.cameraX = 0; game.camY = 0;
   game.platforms = []; game.sweets = []; game.props = []; game.particles = []; game.texts = [];
   game.speed = st.speed; game.jumpV = st.jumpV; game.magnet = st.magnet; game.luck = st.luck;
@@ -1874,7 +1902,9 @@ function endRun() {
   if (game.runSweets > profile.bestSweets) profile.bestSweets = game.runSweets;
   const unlocked = runAchievements(game.dist, game.runSweets);
   saveProfile();
-  submitScore();
+  const tokenWait = runTokenPromise;
+  runTokenPromise = null;
+  submitScore(tokenWait);
   updateWallet();
   $('hud').classList.add('hidden');
   showGameOver({ xpGain, leveledUp, newLevel, isRecord, unlocked });
