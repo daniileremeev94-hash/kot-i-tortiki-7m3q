@@ -384,7 +384,7 @@ function stageOf(level) {
   return st;
 }
 function upgradeCost(def, lvl) { return def.base + lvl * def.step; }
-function adoptCost() { return 60 + 50 * Math.max(0, profile.cats.length - 1); }
+function adoptCost() { return 250; } // фиксированная цена котёнка — 250 сладостей
 function getActiveCat() {
   return profile.cats.find(c => c.id === profile.activeCat) || profile.cats[0];
 }
@@ -664,31 +664,50 @@ function drawSweet(c, sx, sy, type, time, phase) {
     c.fillStyle = 'rgba(255,255,255,.65)';
     c.beginPath(); c.ellipse(-5, -8, 4, 2, -0.4, 0, 6.283); c.fill();
   } else {
-    // пончик
-    c.strokeStyle = ole; c.lineWidth = 2.2;
+    // пончик: кольцо с дыркой, бежевое тесто и розовая глазурь с волнистым краем и посыпкой
+    const Ro = 14.5, Ri = 5.2;
+    const ringPath = () => {
+      c.beginPath();
+      c.arc(0, 0, Ro, 0, Math.PI * 2, false);
+      c.moveTo(Ri, 0);
+      c.arc(0, 0, Ri, 0, Math.PI * 2, true);
+      c.closePath();
+    };
+    // тесто (кольцо: внешний круг по часовой, дырка — против)
+    ringPath();
+    c.fillStyle = '#f3c68f'; c.fill();
+    c.save();
+    ringPath(); c.clip();
+    // румяный низ теста
+    c.strokeStyle = '#e2ad72'; c.lineWidth = 4.5;
+    c.beginPath(); c.arc(0, 0, Ro - 1.2, 0.15, Math.PI - 0.15); c.stroke();
+    // глазурь сверху: волнистый край, в дырку не залезает (обрезано кольцом)
     c.beginPath();
-    c.arc(0, 0, 14, 0, 6.283);
-    c.arc(0, 0, 5, 0, 6.283, true);
-    c.fillStyle = '#f3c68f'; c.fill('evenodd'); c.stroke();
-    c.beginPath();
-    c.arc(0, -0.5, 13, Math.PI * 0.92, Math.PI * 2.08);
-    c.quadraticCurveTo(11, 3, 8, 0);
-    c.quadraticCurveTo(4, 4, 0, 1);
-    c.quadraticCurveTo(-4, 4, -8, 0);
-    c.quadraticCurveTo(-11, 3, -13, 0);
+    c.moveTo(-15, -1.5);
+    c.lineTo(-15, -16); c.lineTo(15, -16); c.lineTo(15, -1.5);
+    c.quadraticCurveTo(12.5, 4.2, 9.5, 1.6);
+    c.quadraticCurveTo(6.5, 6.4, 3.2, 2.4);
+    c.quadraticCurveTo(0, 7.2, -3.2, 2.4);
+    c.quadraticCurveTo(-6.5, 6.4, -9.5, 1.6);
+    c.quadraticCurveTo(-12.5, 4.2, -15, -1.5);
     c.closePath();
     c.fillStyle = '#ff9fc5'; c.fill();
-    c.strokeStyle = ole; c.lineWidth = 2; c.stroke();
-    const cols = ['#fff', '#ffe066', '#8fe3cf', '#8f7bff'];
-    for (let i = 0; i < 5; i++) {
-      const a = -0.4 + i * 0.55;
+    // посыпка на глазури
+    const cols = ['#ffffff', '#ffe066', '#8fe3cf', '#8f7bff', '#ff9d5c'];
+    [[-8.6, -8.4, -0.7], [-1.8, -10.6, 0.3], [5.8, -9.2, -0.4], [10.2, -5.0, 0.9], [-11, -3.4, 0.5], [1.4, -5.4, -0.9], [-4.6, -4.2, 0.2]].forEach((q, i) => {
       c.save();
-      c.translate(Math.cos(a + 0.9) * 8.2, -3 + Math.sin(a + 0.9) * 4.4);
-      c.rotate(a * 2);
+      c.translate(q[0], q[1]); c.rotate(q[2]);
       c.fillStyle = cols[i % cols.length];
-      rr(c, -2.4, -1.1, 4.8, 2.2, 1.1); c.fill();
+      rr(c, -2.5, -1.1, 5, 2.2, 1.1); c.fill();
       c.restore();
-    }
+    });
+    c.restore();
+    // контур кольца: внешний круг и дырочка
+    ringPath();
+    c.strokeStyle = ole; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke();
+    // блик на глазури
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, 0, 10.4, -2.55, -1.85); c.stroke();
   }
   // звёздочка-блик
   c.fillStyle = '#fff';
@@ -1890,55 +1909,63 @@ function updatePlaying(dt) {
 
 /* ---------------- ФОН: БИОМЫ СЛАДОСТЕЙ ---------------- */
 const BIOMES = [
-  { // ванильно-зефирный
+  { // ванильно-зефирный: рожки с мороженым
     sky: ['#fff4e2', '#ffe6ef', '#e6faf3'],
     sun: ['rgba(255,240,180,.85)', 'rgba(255,225,190,.4)', 'rgba(255,225,190,0)'],
     sunCore: 'rgba(255,252,225,.85)',
     cloud: 'rgba(255,255,255,.8)',
     hills: [['#ffe0ec', '#fff3f8'], ['#dff7ee', '#f3fdf9'], ['#ece4ff', '#f8f4ff']],
-    lolli: [['#ffb7d3', '#ffffff'], ['#a9efdd', '#ffffff'], ['#d6c8ff', '#ffffff'], ['#ffe19a', '#ffffff']],
-    stick: '#fffaf2',
-    cream: ['#fff8ee', '#ffe7f0']
+    cream: ['#fff8ee', '#ffe7f0'],
+    decor: 'icecream',
+    scoopCols: ['#ffbfd9', '#ffefc2', '#a9efdc', '#d6c8ff'],
+    cone: '#ecc18c', coneDark: '#d6a26b', cherry: '#ff6f8f',
+    float: ['#ffffff', '#ffe066', '#ff9fc5', '#8fe3cf', '#b49cff', '#ffb36b']
   },
-  { // конфетный
+  { // конфетный: леденцы и огромные конфеты в фантиках
     sky: ['#ffe1f1', '#ffd3ec', '#e7dcff'],
     sun: ['rgba(255,220,240,.9)', 'rgba(255,200,235,.42)', 'rgba(255,200,235,0)'],
     sunCore: 'rgba(255,236,246,.9)',
     cloud: 'rgba(255,255,255,.82)',
     hills: [['#ffc0dd', '#ffe6f2'], ['#d8c4ff', '#f0e6ff'], ['#ffd7a8', '#fff0dc']],
+    cream: ['#fff0f8', '#ffd9ec'],
+    decor: 'candy',
     lolli: [['#ff8fc0', '#ffffff'], ['#c2a6ff', '#ffffff'], ['#ffd166', '#ffffff'], ['#8fe3cf', '#ffffff']],
     stick: '#fff6fb',
-    cream: ['#fff0f8', '#ffd9ec']
+    float: ['#ffffff', '#ffe066', '#ff6f9d', '#5ecbc0', '#8f7bff', '#ff9d5c']
   },
-  { // шоколадный
+  { // шоколадный: плитки шоколада и трюфели
     sky: ['#f3ddc9', '#e8c7ad', '#d3a98e'],
     sun: ['rgba(255,224,170,.8)', 'rgba(255,200,150,.38)', 'rgba(255,200,150,0)'],
     sunCore: 'rgba(255,238,210,.88)',
     cloud: 'rgba(255,246,236,.75)',
     hills: [['#c08a60', '#e4bf9c'], ['#9f6b49', '#cfa07b'], ['#dcae88', '#f2d6bd']],
-    lolli: [['#b9744a', '#f6dcc2'], ['#e2b077', '#fff0dc'], ['#8a5a3c', '#e6c3a4'], ['#f3cf9a', '#ffffff']],
-    stick: '#f7e3cf',
-    cream: ['#f6e4d3', '#e5c3aa']
+    cream: ['#f6e4d3', '#e5c3aa'],
+    decor: 'choco',
+    chocoBalls: ['#6f4129', '#8a5636', '#a0683f', '#5a3320'],
+    float: ['#8a5636', '#a86c46', '#f6dcc2', '#fff0dc', '#5e3622']
   },
-  { // мятный
+  { // мятный: карамельные трости и мятные леденцы-колесо
     sky: ['#e4fbf4', '#d2f5ec', '#c2eef2'],
     sun: ['rgba(255,248,200,.85)', 'rgba(210,250,235,.4)', 'rgba(210,250,235,0)'],
     sunCore: 'rgba(250,255,240,.9)',
     cloud: 'rgba(255,255,255,.84)',
     hills: [['#b6efe0', '#e2fcf5'], ['#a7dff2', '#dff5fc'], ['#d5f5c8', '#f0fce8']],
-    lolli: [['#7fdccb', '#ffffff'], ['#9fe4ff', '#ffffff'], ['#c8f2a8', '#ffffff'], ['#ffe19a', '#ffffff']],
-    stick: '#f4fffb',
-    cream: ['#f0fffa', '#d5f5ec']
+    cream: ['#f0fffa', '#d5f5ec'],
+    decor: 'cane',
+    caneCols: ['#4fcdb5', '#7fdccb', '#9fe4ff', '#6fd6a6'],
+    float: ['#ffffff', '#8fe3cf', '#b6f5e6', '#7fdccb', '#ffe19a', '#c8f2a8']
   },
-  { // ягодный
+  { // ягодный: ягоды на веточках с листочками
     sky: ['#efe3ff', '#e3d3ff', '#f6d9ef'],
     sun: ['rgba(255,214,236,.85)', 'rgba(228,200,255,.4)', 'rgba(228,200,255,0)'],
     sunCore: 'rgba(255,238,250,.9)',
     cloud: 'rgba(255,250,255,.8)',
     hills: [['#d3b9ff', '#efe3ff'], ['#f3b6d8', '#ffe4f2'], ['#b8c7ff', '#e4ebff']],
-    lolli: [['#b79cff', '#ffffff'], ['#ff9fcf', '#ffffff'], ['#8fa7ff', '#ffffff'], ['#ffd0e0', '#ffffff']],
-    stick: '#fbf4ff',
-    cream: ['#f9efff', '#efd9f6']
+    cream: ['#f9efff', '#efd9f6'],
+    decor: 'berry',
+    berryCols: ['#e8578f', '#b06be0', '#7a5bd6', '#ff7aa8'],
+    leaf: '#9ad98f', leafDark: '#5fb37a',
+    float: ['#ff8fb8', '#b06be0', '#8fa7ff', '#ffd0e0', '#ffffff', '#c9a6ff']
   }
 ];
 const HILLS_BG = [0, 1, 2, 1, 0, 2];
@@ -2003,6 +2030,209 @@ function drawHill(c, x, baseY, rw, rh, pair) {
   c.restore();
 }
 
+/* Фоновые украшения биомов (у каждого биома — свои, рисуются полупрозрачно на заднем плане) */
+function drawBgIceCream(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.55;
+  const topY = baseY - 128, hw = 36;
+  // рожок
+  c.beginPath(); c.moveTo(x - hw, topY); c.lineTo(x + hw, topY); c.lineTo(x, baseY); c.closePath();
+  c.fillStyle = pal.cone; c.fill();
+  c.strokeStyle = pal.coneDark; c.lineWidth = 3; c.stroke();
+  c.save();
+  c.clip();
+  c.strokeStyle = 'rgba(170,120,70,.45)'; c.lineWidth = 2;
+  for (let k = -2; k <= 3; k++) {
+    c.beginPath(); c.moveTo(x + (k - 1.5) * 24, topY); c.lineTo(x + (k - 1.5) * 24 + 64, baseY); c.stroke();
+    c.beginPath(); c.moveTo(x + (k - 1.5) * 24, topY); c.lineTo(x + (k - 1.5) * 24 - 64, baseY); c.stroke();
+  }
+  c.restore();
+  // шарики мороженого
+  const cols = pal.scoopCols;
+  const scoops = [[-19, topY - 15, 27], [19, topY - 13, 25], [0, topY - 46, 29]];
+  scoops.forEach((s, i) => {
+    c.beginPath(); c.arc(x + s[0], s[1], s[2], 0, 6.283);
+    c.fillStyle = cols[(i + idx) % cols.length]; c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2.6; c.stroke();
+  });
+  // вишенка
+  c.beginPath(); c.arc(x + 2, topY - 82, 9.5, 0, 6.283);
+  c.fillStyle = pal.cherry; c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2; c.stroke();
+  c.restore();
+}
+
+function drawBgCandyBig(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.5;
+  const cy = baseY - 190, R = 44;
+  const cols = pal.lolli[idx % pal.lolli.length];
+  // фантики-хвостики
+  c.fillStyle = cols[0];
+  c.beginPath(); c.moveTo(x - R + 4, cy); c.lineTo(x - R - 44, cy - 32); c.lineTo(x - R - 38, cy); c.lineTo(x - R - 44, cy + 32); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(x + R - 4, cy); c.lineTo(x + R + 44, cy - 32); c.lineTo(x + R + 38, cy); c.lineTo(x + R + 44, cy + 32); c.closePath(); c.fill();
+  // конфета с полосками
+  c.beginPath(); c.arc(x, cy, R, 0, 6.283); c.fillStyle = cols[0]; c.fill();
+  c.save();
+  c.beginPath(); c.arc(x, cy, R, 0, 6.283); c.clip();
+  c.strokeStyle = cols[1]; c.lineWidth = 11; c.lineCap = 'butt';
+  for (let k = -2; k <= 2; k++) {
+    c.beginPath(); c.moveTo(x - 66 + k * 27, cy - 50); c.lineTo(x + 56 + k * 27, cy + 50); c.stroke();
+  }
+  c.restore();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.lineCap = 'round';
+  c.beginPath(); c.arc(x, cy, R - 12, -2.5, -1.85); c.stroke();
+  c.restore();
+}
+
+function drawBgChocoBar(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.55;
+  c.translate(x, baseY - 138);
+  c.rotate(-0.16 + (idx % 3) * 0.11);
+  const w = 80, h = 152;
+  rr(c, -w / 2, -h / 2, w, h, 11);
+  c.fillStyle = '#8a5636'; c.fill();
+  c.strokeStyle = '#5c3520'; c.lineWidth = 4; c.stroke();
+  // дольки 3×4
+  const pad = 7, cn = 3, rn = 4;
+  const cw = (w - pad * 2) / cn, ch = (h - pad * 2) / rn;
+  for (let r = 0; r < rn; r++) for (let q = 0; q < cn; q++) {
+    const bx = -w / 2 + pad + q * cw + 2.5, by = -h / 2 + pad + r * ch + 2.5;
+    rr(c, bx, by, cw - 5, ch - 5, 4.5);
+    c.fillStyle = (q + r) % 2 ? '#9a6442' : '#905d3c'; c.fill();
+    c.strokeStyle = '#5c3520'; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = 'rgba(255,222,185,.38)'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(bx + 5, by + 4.5); c.lineTo(bx + cw - 11, by + 4.5); c.stroke();
+  }
+  c.restore();
+}
+
+function drawBgTruffles(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.55;
+  const cols = pal.chocoBalls;
+  const balls = [[0, baseY - 64, 36], [-5, baseY - 120, 28], [5, baseY - 162, 20]];
+  balls.forEach((b, i) => {
+    const bx = x + b[0], by = b[1], r = b[2];
+    c.beginPath(); c.arc(bx, by, r, 0, 6.283);
+    c.fillStyle = cols[(i + idx) % cols.length]; c.fill();
+    c.strokeStyle = '#4a2a18'; c.lineWidth = 3; c.stroke();
+    // блик
+    c.fillStyle = 'rgba(255,222,190,.42)';
+    c.beginPath(); c.ellipse(bx - r * 0.34, by - r * 0.4, r * 0.3, r * 0.17, -0.5, 0, 6.283); c.fill();
+    // полоска светлой глазури
+    c.strokeStyle = 'rgba(250,228,205,.8)'; c.lineWidth = 3.2; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(bx - r * 0.62, by - r * 0.05);
+    c.quadraticCurveTo(bx, by + r * 0.42, bx + r * 0.62, by - r * 0.12);
+    c.stroke();
+  });
+  c.restore();
+}
+
+function drawBgCane(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.55;
+  const col = pal.caneCols[idx % pal.caneCols.length];
+  const w = 20;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const path = () => {
+    c.beginPath();
+    c.moveTo(x, baseY);
+    c.lineTo(x, baseY - 150);
+    c.arc(x + 30, baseY - 150, 30, Math.PI, Math.PI * 2, false);
+    c.lineTo(x + 60, baseY - 128);
+  };
+  c.strokeStyle = '#fffdf8'; c.lineWidth = w; path(); c.stroke();
+  c.strokeStyle = col; c.lineWidth = w; c.setLineDash([16, 16]); path(); c.stroke();
+  c.setLineDash([]);
+  c.restore();
+}
+
+function drawBgMintWheel(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.52;
+  const cy = baseY - 186, R = 44;
+  const col = pal.caneCols[(idx + 1) % pal.caneCols.length];
+  // палочка
+  c.strokeStyle = '#f4fffb'; c.lineWidth = 11; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x, cy); c.lineTo(x, baseY); c.stroke();
+  // круглая конфета с секторами
+  c.beginPath(); c.arc(x, cy, R, 0, 6.283); c.fillStyle = '#f4fffb'; c.fill();
+  c.save();
+  c.beginPath(); c.arc(x, cy, R, 0, 6.283); c.clip();
+  c.fillStyle = col;
+  for (let k = 0; k < 6; k++) {
+    const a0 = k * Math.PI / 3 + 0.2;
+    c.beginPath(); c.moveTo(x, cy); c.arc(x, cy, R, a0, a0 + Math.PI / 6); c.closePath(); c.fill();
+  }
+  c.beginPath(); c.arc(x, cy, 10, 0, 6.283); c.fillStyle = '#f4fffb'; c.fill();
+  c.restore();
+  c.strokeStyle = 'rgba(90,180,160,.55)'; c.lineWidth = 4;
+  c.beginPath(); c.arc(x, cy, R, 0, 6.283); c.stroke();
+  c.beginPath(); c.arc(x, cy, 10, 0, 6.283); c.lineWidth = 2.5; c.stroke();
+  c.restore();
+}
+
+function drawBgBerry(c, x, baseY, idx, pal) {
+  c.save();
+  c.globalAlpha = 0.56;
+  const col = pal.berryCols[idx % pal.berryCols.length];
+  const cy = baseY - 150, R = 40;
+  // веточка
+  c.strokeStyle = pal.leafDark; c.lineWidth = 9; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x, baseY); c.quadraticCurveTo(x - 10, baseY - 62, x, cy + R - 6); c.stroke();
+  // листья у основания ягоды
+  [-1, 1].forEach(sgn => {
+    c.save();
+    c.translate(x, cy + R - 10);
+    c.scale(sgn, 1);
+    c.rotate(-0.5);
+    c.beginPath(); c.ellipse(32, 0, 32, 13, 0, 0, 6.283);
+    c.fillStyle = pal.leaf; c.fill();
+    c.strokeStyle = pal.leafDark; c.lineWidth = 2.6; c.stroke();
+    c.restore();
+  });
+  // ягода из пупырышков (малина/ежевика)
+  const bumps = [[0, 0, 29]];
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3 + 0.35;
+    bumps.push([Math.cos(a) * 19, Math.sin(a) * 16, 20]);
+  }
+  bumps.forEach(b => {
+    c.beginPath(); c.arc(x + b[0], cy + b[1], b[2], 0, 6.283);
+    c.fillStyle = col; c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 3; c.stroke();
+  });
+  // блики
+  c.fillStyle = 'rgba(255,255,255,.5)';
+  [[-12, -16, 7, 4], [11, -19, 6, 3.5], [3, 4, 6, 3.5], [-18, 5, 5, 3], [17, 8, 5, 3]].forEach(q => {
+    c.beginPath(); c.ellipse(x + q[0], cy + q[1], q[2], q[3], -0.5, 0, 6.283); c.fill();
+  });
+  c.restore();
+}
+
+function drawBiomeDecor(c, x, baseY, idx, pal) {
+  if (pal.decor === 'icecream') { drawBgIceCream(c, x, baseY, idx, pal); return; }
+  if (pal.decor === 'candy') {
+    if (idx % 2 === 0) drawBgLolli(c, x, baseY, 46, pal.lolli[(idx >> 1) % 4], pal.stick);
+    else drawBgCandyBig(c, x, baseY, idx, pal);
+    return;
+  }
+  if (pal.decor === 'choco') {
+    if (idx % 2 === 0) drawBgChocoBar(c, x, baseY, idx, pal);
+    else drawBgTruffles(c, x, baseY, idx, pal);
+    return;
+  }
+  if (pal.decor === 'cane') {
+    if (idx % 2 === 0) drawBgCane(c, x, baseY, idx, pal);
+    else drawBgMintWheel(c, x, baseY, idx, pal);
+    return;
+  }
+  if (pal.decor === 'berry') drawBgBerry(c, x, baseY, idx, pal);
+}
+
 function drawBackgroundLayer(c, cam, pal) {
   const time = game.time;
   const sky = c.createLinearGradient(0, 0, 0, VIEW_H);
@@ -2028,10 +2258,10 @@ function drawBackgroundLayer(c, cam, pal) {
     drawCloud(c, offC + i * 340, 62 + (i % 3) * 54, 0.8 + (i % 2) * 0.35, pal.cloud);
   }
 
-  // большие леденцы на заднем плане
+  // украшения биома на заднем плане (у каждого биома свои)
   const offL = -mod(cam * 0.17, 470) - 470;
   for (let i = 0; i < 4; i++) {
-    drawBgLolli(c, offL + i * 470 + 140, 560, 46, pal.lolli[i % 4], pal.stick);
+    drawBiomeDecor(c, offL + i * 470 + 140, 560, i, pal);
   }
 
   // зефирные холмы
@@ -2051,7 +2281,7 @@ function drawBackgroundLayer(c, cam, pal) {
     c.translate(x, y);
     c.rotate(rot);
     c.globalAlpha = 0.5;
-    c.fillStyle = SPRINKLE_COLORS[i % SPRINKLE_COLORS.length];
+    c.fillStyle = (pal.float || SPRINKLE_COLORS)[i % (pal.float || SPRINKLE_COLORS).length];
     rr(c, -9, -2.6, 18, 5.2, 2.6);
     c.fill();
     c.restore();
@@ -2077,7 +2307,7 @@ function drawBackgroundLayer(c, cam, pal) {
     c.translate(x, y);
     c.rotate(i * 0.9);
     c.globalAlpha = 0.75;
-    c.fillStyle = SPRINKLE_COLORS[i % SPRINKLE_COLORS.length];
+    c.fillStyle = (pal.float || SPRINKLE_COLORS)[i % (pal.float || SPRINKLE_COLORS).length];
     rr(c, -4.5, -1.8, 9, 3.6, 1.8);
     c.fill();
     c.restore();
