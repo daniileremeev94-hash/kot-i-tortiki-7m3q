@@ -688,10 +688,18 @@ function drawCat(c, cx, footY, scale, skin, o) {
 
 /* ---------------- РИСОВАНИЕ: ПРЕВЬЮ ---------------- */
 function drawPreview(canvas, skinId, level, time) {
+  const blink = Math.sin(time * 0.6 * 1.8 + 1.2) > 0.972;
+  const sid = SKINS[skinId] ? skinId : 'grey';
+  const lvl = Number(level) || 1;
+  const gr = activeGear();
+  // ключ состояния: пока окрас/уровень/аксессуары/моргание не поменялись — кадр не перерисовываем
+  const pk = sid + '|' + lvl + '|' + gr.head + ',' + gr.neck + ',' + gr.paw + '|' + (blink ? 1 : 0) + '|' + canvas.width + 'x' + canvas.height;
+  if (canvas.__pk === pk) return;
+  canvas.__pk = pk;
   const c = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
   c.clearRect(0, 0, w, h);
-  const st = stageOf(level);
+  const st = stageOf(lvl);
   const k = Math.min(w, h) / 260;
   // мягкий блик на фоне
   c.save();
@@ -701,10 +709,7 @@ function drawPreview(canvas, skinId, level, time) {
   c.fillStyle = grd;
   c.fillRect(0, 0, w, h);
   c.restore();
-  // котик сидит анфас, иногда моргает; на голове — аксессуар роста
-  const blink = Math.sin(time * 0.6 * 1.8 + 1.2) > 0.972;
-  const sid = SKINS[skinId] ? skinId : 'grey';
-  const gr = activeGear();
+  // котик сидит анфас, иногда моргает; на голове/шее/лапке — надетые аксессуары
   const spr = pcSprite(sid, 'sit', { acc: gr.head, neck: gr.neck, paw: gr.paw, blink });
   const art = k * 2.15 * st.scale;
   const fx = w / 2, fy = h - 10 * k;
@@ -716,6 +721,9 @@ function drawPreview(canvas, skinId, level, time) {
 }
 
 /* ---------------- РИСОВАНИЕ: СЛАДОСТИ ---------------- */
+const sweetGlowCache = {};
+let cupcakeGlowGrad = null, vaseGlowGrad = null, tableTopGrad = null;
+const snowGlowCache = new Map();
 function drawSweet(c, sx, sy, type, time, phase) {
   const bob = Math.sin(time * 3.2 + phase) * 4;
   const y = sy + bob;
@@ -723,10 +731,14 @@ function drawSweet(c, sx, sy, type, time, phase) {
   const ole = '#3b2a45';
   c.save();
   c.translate(sx, y);
-  // сияние
-  const grd = c.createRadialGradient(0, 0, 2, 0, 0, S.r + 10);
-  grd.addColorStop(0, 'rgba(255,246,180,.55)');
-  grd.addColorStop(1, 'rgba(255,246,180,0)');
+  // сияние (градиент кэшируем: локальные координаты после translate)
+  let grd = sweetGlowCache[S === SWEET_TYPES.candy ? 'candy' : type];
+  if (!grd) {
+    grd = c.createRadialGradient(0, 0, 2, 0, 0, S.r + 10);
+    grd.addColorStop(0, 'rgba(255,246,180,.55)');
+    grd.addColorStop(1, 'rgba(255,246,180,0)');
+    sweetGlowCache[S === SWEET_TYPES.candy ? 'candy' : type] = grd;
+  }
   c.fillStyle = grd;
   c.beginPath(); c.arc(0, 0, S.r + 10, 0, 6.283); c.fill();
   c.lineJoin = 'round'; c.lineCap = 'round';
@@ -835,10 +847,12 @@ function drawCupcakeBonus(c, sx, baseY, w, h, wob) {
   c.lineJoin = 'round'; c.lineCap = 'round';
 
   // золотое сияние
-  const glow = c.createRadialGradient(0, -40, 4, 0, -40, 66);
-  glow.addColorStop(0, 'rgba(255,225,120,.62)');
-  glow.addColorStop(1, 'rgba(255,225,120,0)');
-  c.fillStyle = glow;
+  if (!cupcakeGlowGrad) {
+    cupcakeGlowGrad = c.createRadialGradient(0, -40, 4, 0, -40, 66);
+    cupcakeGlowGrad.addColorStop(0, 'rgba(255,225,120,.62)');
+    cupcakeGlowGrad.addColorStop(1, 'rgba(255,225,120,0)');
+  }
+  c.fillStyle = cupcakeGlowGrad;
   c.beginPath(); c.arc(0, -40, 66, 0, 6.283); c.fill();
 
   // тень
@@ -1052,10 +1066,12 @@ function drawVase(c, x, topY, time) {
   c.translate(x, topY);
   c.lineJoin = 'round'; c.lineCap = 'round';
   // золотое сияние
-  const glow = c.createRadialGradient(0, -26, 2, 0, -26, 44);
-  glow.addColorStop(0, 'rgba(255,225,120,.8)');
-  glow.addColorStop(1, 'rgba(255,225,120,0)');
-  c.fillStyle = glow;
+  if (!vaseGlowGrad) {
+    vaseGlowGrad = c.createRadialGradient(0, -26, 2, 0, -26, 44);
+    vaseGlowGrad.addColorStop(0, 'rgba(255,225,120,.8)');
+    vaseGlowGrad.addColorStop(1, 'rgba(255,225,120,0)');
+  }
+  c.fillStyle = vaseGlowGrad;
   c.beginPath(); c.arc(0, -26, 44, 0, 6.283); c.fill();
   // тень на столешнице
   c.fillStyle = 'rgba(59,42,69,.18)';
@@ -1177,10 +1193,12 @@ function drawTable(c, sx, baseY, w, h, time, vaseGot) {
   }
 
   // столешница
-  const tg = c.createLinearGradient(0, -h, 0, -h + 19);
-  tg.addColorStop(0, '#eab276'); tg.addColorStop(1, '#d59556');
+  if (!tableTopGrad) {
+    tableTopGrad = c.createLinearGradient(0, -h, 0, -h + 19);
+    tableTopGrad.addColorStop(0, '#eab276'); tableTopGrad.addColorStop(1, '#d59556');
+  }
   rr(c, 0, -h, W, 19, 8);
-  c.fillStyle = tg; c.fill();
+  c.fillStyle = tableTopGrad; c.fill();
   c.strokeStyle = ole; c.lineWidth = 2.8; c.stroke();
   rr(c, 0, -h + 14, W, 5, 2.5);
   c.fillStyle = 'rgba(120,70,30,.28)'; c.fill();
@@ -1228,6 +1246,7 @@ function drawProp(c, p, cam, time) {
 const cv = $('game');
 const ctx = cv.getContext('2d');
 let dpr = 1;
+let forceRedraw = true;
 
 const game = {
   state: 'menu',
@@ -1251,10 +1270,14 @@ function setupCanvas() {
   let w = 960;
   if (r && r.width > 40 && r.height > 40) w = Math.round(clamp(VIEW_H * r.width / r.height, VIEW_W_MIN, VIEW_W_MAX));
   VIEW_W = w;
-  cv.width = Math.round(VIEW_W * dpr);
-  cv.height = Math.round(VIEW_H * dpr);
+  const cw = Math.round(VIEW_W * dpr), ch = Math.round(VIEW_H * dpr);
+  if (cv.width !== cw || cv.height !== ch) {
+    cv.width = cw;
+    cv.height = ch;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
+  forceRedraw = true;
 }
 setupCanvas();
 addEventListener('resize', setupCanvas);
@@ -2097,18 +2120,27 @@ function biomeAt(cam) {
   return { idx, next: (idx + 1) % BIOMES.length, blend };
 }
 
+/* Облака — готовые спрайты (2× разрешение), чтобы не строить 4 дуги на каждое облако каждый кадр */
+const cloudSpriteCache = new Map();
 function drawCloud(c, x, y, s, col) {
-  c.save();
-  c.translate(x, y);
-  c.scale(s, s);
-  c.fillStyle = col || 'rgba(255,255,255,.8)';
-  c.beginPath();
-  c.arc(0, 0, 26, 0, 6.283);
-  c.arc(28, 6, 20, 0, 6.283);
-  c.arc(-28, 8, 18, 0, 6.283);
-  c.arc(8, -14, 20, 0, 6.283);
-  c.fill();
-  c.restore();
+  const key = (col || '') + '|' + (s > 1 ? 1 : 0);
+  let sp = cloudSpriteCache.get(key);
+  if (!sp) {
+    const W = 104, H = 72, ox = 52, oy = 40, S = 2;
+    sp = document.createElement('canvas');
+    sp.width = W * S; sp.height = H * S;
+    const g = sp.getContext('2d');
+    g.scale(S, S);
+    g.fillStyle = col || 'rgba(255,255,255,.8)';
+    g.beginPath();
+    g.arc(ox, oy, 26, 0, 6.283);
+    g.arc(ox + 28, oy + 6, 20, 0, 6.283);
+    g.arc(ox - 28, oy + 8, 18, 0, 6.283);
+    g.arc(ox + 8, oy - 14, 20, 0, 6.283);
+    g.fill();
+    cloudSpriteCache.set(key, sp);
+  }
+  c.drawImage(sp, x - 52 * s, y - 40 * s, 104 * s, 72 * s);
 }
 
 function drawBgLolli(c, x, baseY, r, cols, stick) {
@@ -2351,25 +2383,43 @@ function drawBiomeDecor(c, x, baseY, idx, pal) {
   if (pal.decor === 'berry') drawBgBerry(c, x, baseY, idx, pal);
 }
 
+/* Небо + солнышко: небо и лучи не зависят от камеры и времени,
+   поэтому рисуем их один раз в офскрин-канвас (на биом и размер экрана) и просто блитим */
+const bgBaseCache = new Map();
+function getBgBase(pal) {
+  const key = BIOMES.indexOf(pal) + '|' + VIEW_W + 'x' + VIEW_H + '@' + dpr;
+  let cvb = bgBaseCache.get(key);
+  if (!cvb) {
+    if (bgBaseCache.size > 14) bgBaseCache.clear();
+    const w = Math.max(1, Math.round(VIEW_W * dpr)), h = Math.max(1, Math.round(VIEW_H * dpr));
+    cvb = document.createElement('canvas');
+    cvb.width = w; cvb.height = h;
+    const g = cvb.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.scale(w / (VIEW_W * dpr), h / (VIEW_H * dpr));
+    const sky = g.createLinearGradient(0, 0, 0, VIEW_H);
+    sky.addColorStop(0, pal.sky[0]);
+    sky.addColorStop(0.45, pal.sky[1]);
+    sky.addColorStop(1, pal.sky[2]);
+    g.fillStyle = sky;
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    const sunX = VIEW_W - 155;
+    const sun = g.createRadialGradient(sunX, 92, 8, sunX, 92, 210);
+    sun.addColorStop(0, pal.sun[0]);
+    sun.addColorStop(0.4, pal.sun[1]);
+    sun.addColorStop(1, pal.sun[2]);
+    g.fillStyle = sun;
+    g.fillRect(sunX - 245, 0, 490, 330);
+    g.fillStyle = pal.sunCore;
+    g.beginPath(); g.arc(sunX, 92, 46, 0, 6.283); g.fill();
+    bgBaseCache.set(key, cvb);
+  }
+  return cvb;
+}
 function drawBackgroundLayer(c, cam, pal) {
   const time = game.time;
-  const sky = c.createLinearGradient(0, 0, 0, VIEW_H);
-  sky.addColorStop(0, pal.sky[0]);
-  sky.addColorStop(0.45, pal.sky[1]);
-  sky.addColorStop(1, pal.sky[2]);
-  c.fillStyle = sky;
-  c.fillRect(0, 0, VIEW_W, VIEW_H);
-
-  // солнышко-зефирка (справа, на любой ширине экрана)
-  const sunX = VIEW_W - 155;
-  const sun = c.createRadialGradient(sunX, 92, 8, sunX, 92, 210);
-  sun.addColorStop(0, pal.sun[0]);
-  sun.addColorStop(0.4, pal.sun[1]);
-  sun.addColorStop(1, pal.sun[2]);
-  c.fillStyle = sun;
-  c.fillRect(sunX - 245, 0, 490, 330);
-  c.fillStyle = pal.sunCore;
-  c.beginPath(); c.arc(sunX, 92, 46, 0, 6.283); c.fill();
+  // небо и солнышко — готовой картинкой (1 blit вместо градиентов на весь экран)
+  c.drawImage(getBgBase(pal), 0, 0, VIEW_W, VIEW_H);
 
   // облака
   const offC = -mod(cam * 0.07 + time * 5, 340) - 140;
@@ -2452,6 +2502,7 @@ function drawBackground(c, cam) {
 }
 
 /* ---------------- ОТРИСОВКА ПЛАТФОРМЫ ---------------- */
+const platGradCache = new Map();
 function drawPlatform(c, p, cam) {
   const ic = ICINGS[p.style % ICINGS.length];
   const sx = p.x - cam, y = p.y, w = p.w, h = PLAT_H;
@@ -2462,10 +2513,16 @@ function drawPlatform(c, p, cam) {
   c.fillStyle = 'rgba(95,60,90,.13)';
   rr(c, sx + 4, y + 17, w, h - 10, 18); c.fill();
 
-  // бисквит
-  const bg = c.createLinearGradient(0, y + 14, 0, y + h);
-  bg.addColorStop(0, ic.sponge);
-  bg.addColorStop(1, ic.spongeDark);
+  // бисквит (градиент кэшируем: платформа живёт на экране много кадров)
+  const gkey = (p.style % ICINGS.length) + '|' + Math.round(y);
+  let bg = platGradCache.get(gkey);
+  if (!bg) {
+    if (platGradCache.size > 48) platGradCache.clear();
+    bg = c.createLinearGradient(0, y + 14, 0, y + h);
+    bg.addColorStop(0, ic.sponge);
+    bg.addColorStop(1, ic.spongeDark);
+    platGradCache.set(gkey, bg);
+  }
   rr(c, sx, y + 14, w, h - 14, 18);
   c.fillStyle = bg; c.fill();
   c.save();
@@ -2693,9 +2750,14 @@ function drawSnowflake(c, x, y, R, rot, alpha) {
   c.rotate(rot);
   c.globalAlpha *= clamp(alpha, 0, 1);
   c.lineCap = 'round'; c.lineJoin = 'round';
-  const glow = c.createRadialGradient(0, 0, 2, 0, 0, R * 1.6);
-  glow.addColorStop(0, 'rgba(230,246,255,.55)');
-  glow.addColorStop(1, 'rgba(230,246,255,0)');
+  const gk = Math.round(R * 2) / 2;
+  let glow = snowGlowCache.get(gk);
+  if (!glow) {
+    glow = c.createRadialGradient(0, 0, 2, 0, 0, gk * 1.6);
+    glow.addColorStop(0, 'rgba(230,246,255,.55)');
+    glow.addColorStop(1, 'rgba(230,246,255,0)');
+    snowGlowCache.set(gk, glow);
+  }
   c.fillStyle = glow; c.beginPath(); c.arc(0, 0, R * 1.6, 0, 6.283); c.fill();
   for (let i = 0; i < 6; i++) {
     c.save();
@@ -2861,27 +2923,44 @@ function drawFrame() {
 /* ============================================================
    Часть 3: интерфейс, вкладки меню, переводы, ввод, игровой цикл
    ============================================================ */
+let previewNodes = [];
+function refreshPreviews() { previewNodes = Array.from(document.querySelectorAll('canvas.preview')); }
 let currentTab = 'home';
 
 function updateWallet() {
   $('walletVal').textContent = profile.sweets;
 }
 
+let hudEls = null;
+const hudCache = { sweets: -1, dist: -1, pet: '', lvl: -1, lives: -1, buffOn: null, buffTime: -1 };
 function updateHud() {
-  $('hudSweets').textContent = game.runSweets;
-  $('hudDist').textContent = game.dist;
-  $('hudPetName').textContent = getActiveCat().name;
-  $('hudLvl').textContent = levelInfo(profile.xp).level;
+  if (!hudEls) hudEls = { sweets: $('hudSweets'), dist: $('hudDist'), pet: $('hudPetName'), lvl: $('hudLvl'), buff: $('hudBuff'), buffTime: $('hudBuffTime'), lives: $('hudLives') };
+  if (hudCache.sweets !== game.runSweets) { hudCache.sweets = game.runSweets; hudEls.sweets.textContent = game.runSweets; }
+  if (hudCache.dist !== game.dist) { hudCache.dist = game.dist; hudEls.dist.textContent = game.dist; }
+  const pn = getActiveCat().name;
+  if (hudCache.pet !== pn) { hudCache.pet = pn; hudEls.pet.textContent = pn; }
+  const lvl = levelInfo(profile.xp).level;
+  if (hudCache.lvl !== lvl) { hudCache.lvl = lvl; hudEls.lvl.textContent = lvl; }
   const maxLives = game.maxLives || LIVES_MAX;
-  const livesEl = $('hudLives');
+  const livesEl = hudEls.lives;
   if (livesEl.childElementCount !== maxLives) {
     livesEl.innerHTML = Array.from({ length: maxLives }, () => '<span class="life" aria-label="лапка">🐾</span>').join('');
+    hudCache.lives = -1;
   }
-  Array.from(livesEl.children).forEach((el, i) => el.classList.toggle('lost', i >= game.lives));
-  const buffEl = $('hudBuff');
+  if (hudCache.lives !== game.lives) {
+    hudCache.lives = game.lives;
+    Array.from(livesEl.children).forEach((el, i) => el.classList.toggle('lost', i >= game.lives));
+  }
   const buffOn = game.state === 'playing' && game.buffX2 > 0;
-  buffEl.classList.toggle('hidden', !buffOn);
-  if (buffOn) $('hudBuffTime').textContent = Math.ceil(game.buffX2) + ' ' + t('secShort');
+  if (hudCache.buffOn !== buffOn) {
+    hudCache.buffOn = buffOn;
+    hudEls.buff.classList.toggle('hidden', !buffOn);
+    hudCache.buffTime = -1;
+  }
+  if (buffOn) {
+    const bt = Math.ceil(game.buffX2);
+    if (hudCache.buffTime !== bt) { hudCache.buffTime = bt; hudEls.buffTime.textContent = bt + ' ' + t('secShort'); }
+  }
 }
 
 function renderStatic() {
@@ -3243,6 +3322,7 @@ function renderMenu(keepView) {
   else if (currentTab === 'board') panel.innerHTML = boardHTML();
   else panel.innerHTML = homeHTML();
   panel.scrollTop = keepView ? prevScroll : 0;
+  refreshPreviews();
   if (focusSel) {
     const el = panel.querySelector(focusSel);
     if (el && !el.disabled) {
@@ -3305,6 +3385,7 @@ function closeNameModal(force) {
   setNameError(null);
   $('ovName').classList.add('hidden');
   blurActive();
+  refreshPreviews();
   return true;
 }
 
@@ -3370,6 +3451,7 @@ function openNameModal(mode, catId, opts) {
   $('nameCancelBtn').classList.toggle('hidden', isNickFirst);
   inp.maxLength = CAT_NAME_MAX;
   setNameError(null);
+  refreshPreviews();
   $('ovName').classList.remove('hidden');
   setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) { /* ignore */ } }, 30);
 }
@@ -3719,6 +3801,18 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------------- ИГРОВОЙ ЦИКЛ ---------------- */
 let lastFrame = performance.now();
+let lastDrawnState = '';
+let loopNo = 0;
+
+function drawVisiblePreviews() {
+  if (!previewNodes.length) return;
+  if (game.state !== 'menu' && !nameModal) return;
+  for (let i = 0; i < previewNodes.length; i++) {
+    const cnv = previewNodes[i];
+    if (!cnv.isConnected || !cnv.offsetParent) continue;
+    drawPreview(cnv, cnv.dataset.skin, Number(cnv.dataset.level) || 1, game.time);
+  }
+}
 
 function loop(now) {
   const dt = Math.min(0.045, Math.max(0, (now - lastFrame) / 1000));
@@ -3732,14 +3826,16 @@ function loop(now) {
     updateFx(dt);
   }
 
-  drawFrame();
-
-  const canvases = document.querySelectorAll('canvas.preview');
-  for (const cnv of canvases) {
-    if (!cnv.offsetParent) continue;
-    drawPreview(cnv, cnv.dataset.skin, Number(cnv.dataset.level) || 1, game.time);
+  // На паузе и на экране конца забега кадр заморожен: не тратим CPU/GPU на перерисовку
+  const frozen = game.state === 'paused' || game.state === 'over';
+  if (!frozen || forceRedraw || lastDrawnState !== game.state) {
+    drawFrame();
+    lastDrawnState = game.state;
+    forceRedraw = false;
   }
 
+  // превью в меню: перерисовка не чаще, чем раз в 3 кадра (и только если что-то изменилось)
+  if ((loopNo++ % 3) === 0) drawVisiblePreviews();
   requestAnimationFrame(loop);
 }
 
