@@ -1380,8 +1380,12 @@ function spawnDust(x, y, n) {
       life: rand(0.25, 0.45), max: 0.45, size: rand(2.5, 5), color: 'rgba(255,255,255,.9)', rot: 0, vr: 0
     });
   }
-  // вместе с пылью с торта слетает цветная посыпка
-  spawnSprinkles(x, y, Math.max(2, Math.round(n * 0.7)), 1);
+}
+/* Приземление на торт: облачко пыли + цветная посыпка, чем выше было падение — тем сильнее разлёт */
+function spawnLandFx(x, y, land) {
+  land = clamp(land || 0.4, 0, 1);
+  spawnDust(x, y, 5);
+  spawnSprinkles(x, y, Math.round(5 + 8 * land), 1.05 + 0.55 * land);
 }
 function addText(x, y, str, color) {
   game.texts.push({ x, y, str, color: color || '#ff5c8a', life: 0.9, max: 0.9 });
@@ -1652,7 +1656,7 @@ function updateRescue(dt) {
       game.lastSafe = r.target;
       game.rescue = null; game.camY = 0; game.poufBoost = false; game.jumpBuffer = 0;
       game.invuln = Math.max(game.invuln, 1.2);
-      spawnDust(c.x, c.y, 6);
+      spawnLandFx(c.x, c.y, 0.45);
       sfxLand();
     }
   }
@@ -1762,7 +1766,7 @@ function updatePlaying(dt) {
         p.anim = 0.16;
         if (p.parentPlat) game.lastSafe = p.parentPlat;
         if (game.jumpBuffer > 0 && game.slip <= SLIP_JUMP_AT) { doJump(); }
-        else { spawnDust(c.x, c.y, 5); sfxLand(); }
+        else { spawnLandFx(c.x, c.y, c.land); sfxLand(); }
         break;
       }
     }
@@ -1775,7 +1779,7 @@ function updatePlaying(dt) {
           c.vy = 0; c.grounded = true; c.platform = plat; c.prop = null; c.coyote = 0;
           game.lastSafe = plat; game.poufBoost = false;
           if (game.jumpBuffer > 0 && game.slip <= SLIP_JUMP_AT) { doJump(); }
-          else { spawnDust(c.x, c.y, 5); sfxLand(); }
+          else { spawnLandFx(c.x, c.y, c.land); sfxLand(); }
           break;
         }
         if (prevX + CAT_HALF <= plat.x + 2 && c.x + CAT_HALF > plat.x &&

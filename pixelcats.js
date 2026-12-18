@@ -633,7 +633,7 @@ function paintSet3(g, set, col) {
   g.fillStyle = col;
   set.forEach(k => { const q = k.split(','); g.fillRect(+q[0], +q[1], 1, 1); });
 }
-function drawAcc3(g, acc, sk, hx, hy, rx, ry) {
+function drawAcc3(g, acc, sk, hx, hy, rx, ry, tilt) {
   if (!acc || acc === 'none') return;
   const top = hy - ry;
   const O = '#3b2a45';
@@ -663,19 +663,52 @@ function drawAcc3(g, acc, sk, hx, hy, rx, ry) {
     aLine(g, hx + 2, top - 1, hx + 2, top + 1, 1.5, '#ddd4e4');
     aLine(g, hx - 3, top - 19, hx - 1, top - 14, 1.5, '#e7e0ec');
   } else if (acc === 'crown') {
-    // золотая корона с тремя самоцветами
-    const base = top + 2, hh = 18;
-    const pts = [[hx - 15, base], [hx - 17, base - hh + 4], [hx - 9, base - 8], [hx, base - hh], [hx + 9, base - 8], [hx + 17, base - hh + 4], [hx + 15, base]];
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    pts.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
-    const mask = polyMask(pts, Math.floor(x0) - 3, Math.floor(y0) - 3, Math.ceil(x1) + 3, Math.ceil(y1) + 3);
-    paintSet3(g, dilateSet(mask, 2.2), O);
-    paintSet3(g, mask, '#ffd166');
-    aRect(g, hx - 12, base - 4, 24, 2, '#ffe9a8');
-    aRect(g, hx - 12, base - 2, 24, 1, '#e8b23c');
-    [[-7, '#ff6f9d'], [0, '#5ecbc0'], [7, '#8f7bff']].forEach(q => {
-      aEll(g, hx + q[0], base - 7, 2.6, 2.6, O);
-      aEll(g, hx + q[0], base - 7, 1.5, 1.5, q[1]);
+    // золотая корона: меньше и «надета» на голову — задний ряд зубцов темнее и выглядывает из-за передних,
+    // передний ободок изогнут дугой по макушке, под ним тень на шерсти, при беге/прыжке слегка наклонена
+    const baseY = top + 3.5;
+    const hw = 11.5, hh = 11;
+    const t = tilt || 0, ct = Math.cos(t), st = Math.sin(t);
+    const T = (lx, ly) => [hx + lx * ct - ly * st, baseY + lx * st + ly * ct];
+    const yb = lx => 2.4 * (1 - (lx / hw) * (lx / hw)) + 0.5; // нижний край ободка дугой вниз к середине
+    const maskOf = poly => {
+      const pts = poly.map(p => T(p[0], p[1]));
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      pts.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+      return polyMask(pts, Math.floor(x0) - 3, Math.floor(y0) - 3, Math.ceil(x1) + 3, Math.ceil(y1) + 3);
+    };
+    // 1) мягкая тень от короны на шерсти под ободком
+    g.fillStyle = 'rgba(59,42,69,.22)';
+    for (let lx = -hw + 1; lx <= hw - 1; lx += 1) {
+      for (let dy = 2.2; dy <= 3.4; dy += 1) {
+        const p = T(lx, yb(lx) + dy);
+        g.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1);
+      }
+    }
+    // 2) задний ряд зубцов (темнее, выше и уже)
+    const backPts = [[-hw * 0.84, -0.5], [-hw * 0.92, -hh - 3.2], [-hw * 0.44, -hh + 1.2], [0, -hh - 4.6], [hw * 0.44, -hh + 1.2], [hw * 0.92, -hh - 3.2], [hw * 0.84, -0.5]];
+    const bkMask = maskOf(backPts);
+    paintSet3(g, dilateSet(bkMask, 1.9), O);
+    paintSet3(g, bkMask, '#d99a2b');
+    // 3) передняя часть: зубцы + изогнутый ободок
+    const frontPts = [[-hw, -0.5], [-hw - 0.4, -hh], [-hw * 0.46, -hh + 4.2], [0, -hh - 1], [hw * 0.46, -hh + 4.2], [hw + 0.4, -hh], [hw, -0.5]];
+    for (let k = 0; k <= 12; k++) { const lx = hw - 2 * hw * k / 12; frontPts.push([lx, yb(lx)]); }
+    const frMask = maskOf(frontPts);
+    paintSet3(g, dilateSet(frMask, 2.0), O);
+    paintSet3(g, frMask, '#ffd166');
+    // 4) блик по верхней кромке ободка и тень у нижней
+    for (let lx = -hw + 1.5; lx <= hw - 1.5; lx += 0.5) {
+      const rows = [[-3.4, '#ffefb8'], [-2.4, '#ffe08a'], [-0.6, '#e6ac35']];
+      for (const r of rows) {
+        const p = T(lx, yb(lx) + r[0]);
+        const x = Math.round(p[0]), y = Math.round(p[1]);
+        if (frMask.has(x + ',' + y)) { g.fillStyle = r[1]; g.fillRect(x, y, 1, 1); }
+      }
+    }
+    // 5) самоцветы на ободке
+    [[-6.2, '#ff6f9d'], [0, '#5ecbc0'], [6.2, '#8f7bff']].forEach(q => {
+      const p = T(q[0], yb(q[0]) - 1.7);
+      aEll(g, p[0], p[1], 2.1, 2.1, O);
+      aEll(g, p[0], p[1], 1.15, 1.15, q[1]);
     });
   }
 }
@@ -695,14 +728,14 @@ function renderCatArt(sk, pose, opts) {
     if (acc !== 'none') {
       const bob = [0, -2, -2, 0, -2, -2][f];
       const nod = [0, 0, 1, 0, 0, 1][f];
-      drawAcc3(g, acc, sk, 61, 33 + bob + nod, 20, 16.5);
+      drawAcc3(g, acc, sk, 61, 33 + bob + nod, 20, 16.5, 0.09);
     }
   } else if (pose === 'jump') {
     drawJump3(g, sk);
-    if (acc !== 'none') drawAcc3(g, acc, sk, 61, 34, 20, 16.5);
+    if (acc !== 'none') drawAcc3(g, acc, sk, 61, 34, 20, 16.5, 0.04);
   } else {
     drawSit3(g, sk, opts);
-    if (acc !== 'none') drawAcc3(g, acc, sk, 54, 35, 24, 20.5);
+    if (acc !== 'none') drawAcc3(g, acc, sk, 54, 35, 24, 20.5, 0);
   }
   return c;
 }
