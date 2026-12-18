@@ -2628,13 +2628,33 @@ function drawPlatform(c, p, cam) {
   }
   // контур верхней глазури
   c.beginPath();
-  c.moveTo(sx, y + 33);
+  c.moveTo(sx, y + 32);
   c.lineTo(sx, y + 16);
   c.quadraticCurveTo(sx, y, sx + 16, y);
   c.lineTo(sx + w - 16, y);
   c.quadraticCurveTo(sx + w, y, sx + w, y + 16);
-  c.lineTo(sx + w, y + 33);
+  c.lineTo(sx + w, y + 32);
   c.strokeStyle = ole; c.lineWidth = 3; c.lineCap = 'round'; c.stroke();
+  // нижняя обводка глазури (чёрная) — рисуем только по свободным от потёков участкам
+  const baseY = y + 32;
+  const dripGaps = p.drips.map(d => {
+    const dy = baseY - (y + 30);
+    const half = Math.sqrt(Math.max(0, d.r * d.r - dy * dy)) + 1.5;
+    return [sx + d.x - half, sx + d.x + half];
+  }).sort((a, b) => a[0] - b[0]);
+  c.strokeStyle = '#000'; c.lineWidth = 3; c.lineCap = 'round';
+  let segX = sx;
+  const rightX = sx + w;
+  for (const g of dripGaps) {
+    const gapStart = Math.min(Math.max(g[0], sx), rightX);
+    if (gapStart > segX + 0.5) {
+      c.beginPath(); c.moveTo(segX, baseY); c.lineTo(gapStart, baseY); c.stroke();
+    }
+    segX = Math.max(segX, Math.min(g[1], rightX));
+  }
+  if (rightX > segX + 0.5) {
+    c.beginPath(); c.moveTo(segX, baseY); c.lineTo(rightX, baseY); c.stroke();
+  }
   c.restore();
 }
 
