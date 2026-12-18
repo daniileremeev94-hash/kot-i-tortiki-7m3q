@@ -3332,7 +3332,7 @@ function accessoriesHTML() {
 /* ---------------- РЕЙТИНГ (глобальный топ-10) ---------------- */
 function boardHTML() {
   const list = rating.list || [];
-  const top = list.slice(0, 10);
+  const top = list.slice(0, 20);
   const mine = list.find(e => e.p === profile.pid);
   const myBest = Math.max(profile.best || 0, mine ? mine.d : 0);
   const loading = rating.mode === 'remote' && rating.status === 'loading' && !list.length;

@@ -92,7 +92,7 @@ const I18N = {
     },
     board: {
       title: 'Рейтинг',
-      sub: 'Общий рейтинг игроков: топ-10 по дистанции забега. Ник и рекорд привязаны к этому устройству.',
+      sub: 'Общий рейтинг игроков: топ-20 по дистанции забега. Ник и рекорд привязаны к этому устройству.',
       empty: 'Пока никто не поставил рекорд — стань первым!',
       loading: 'Загружаем рейтинг…',
       error: 'Не получилось загрузить рейтинг. Проверь интернет и попробуй ещё раз.',
@@ -253,7 +253,7 @@ const I18N = {
     },
     board: {
       title: 'Rating',
-      sub: 'Global player rating: top 10 by run distance. Your nickname and record are tied to this device.',
+      sub: 'Global player rating: top 20 by run distance. Your nickname and record are tied to this device.',
       empty: 'Nobody has set a record yet — be the first!',
       loading: 'Loading the rating…',
       error: 'Could not load the rating. Check your connection and try again.',
@@ -414,7 +414,7 @@ const I18N = {
     },
     board: {
       title: 'Ranking',
-      sub: 'Ranking global de jugadores: top 10 por distancia. El apodo y el récord están vinculados a este dispositivo.',
+      sub: 'Ranking global de jugadores: top 20 por distancia. El apodo y el récord están vinculados a este dispositivo.',
       empty: '¡Todavía nadie ha puesto un récord: sé el primero!',
       loading: 'Cargando el ranking…',
       error: 'No se pudo cargar el ranking. Comprueba la conexión e inténtalo de nuevo.',
