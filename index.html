@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
-<link rel="stylesheet" href="fonts.css?v=15">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="fonts.css?v=16">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div id="app">
@@ -129,11 +129,26 @@
   </div>
 </div>
 
+<!-- ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ КОТЁНКА -->
+<div class="overlay hidden" id="ovConfirm">
+  <div class="card small-card confirm-card">
+    <div class="big-emoji" id="confirmEmoji">🗑️</div>
+    <h2 id="confirmTitle"></h2>
+    <p class="sub" id="confirmSub"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-alt" id="confirmCancelBtn"></button>
+      <button type="button" class="btn btn-danger" id="confirmOkBtn"></button>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="mergeGoBtn" class="hidden">🔀 Слить 6 → 1</button>
+
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="config.js?v=15"></script>
-<script src="data.js?v=15"></script>
-<script src="pixelcats.js?v=15"></script>
-<script src="game.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="data.js?v=16"></script>
+<script src="pixelcats.js?v=16"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>

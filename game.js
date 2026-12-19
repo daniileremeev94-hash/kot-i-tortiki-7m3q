@@ -164,8 +164,10 @@ function rollRarity() {
   for (const r of RARITIES) { x -= r.weight; if (x <= 0) return r.id; }
   return 'common';
 }
-/* ---- Слияние котят: 6 одинаковых по редкости → 1 котёнок следующей редкости ---- */
+/* ---- Слияние котят: 6 выбранных котят одной редкости → 1 котёнок следующей редкости ----
+   mergeState: null | { step: 'rarity' } | { rarity: '<id>', selected: ['catId', ...] } */
 const MERGE_COUNT = 6;
+let mergeState = null;
 function nextRarityId(id) {
   const i = RARITIES.findIndex(r => r.id === id);
   return (i >= 0 && i < RARITIES.length - 1) ? RARITIES[i + 1].id : null;
@@ -173,20 +175,21 @@ function nextRarityId(id) {
 function catsByRarity(id) {
   return profile.cats.filter(c => rarityOf(c).id === id);
 }
-function catUpgradeTotal(cat) {
-  const up = (cat && cat.upgrades) || {};
-  return UPGRADES.reduce((s, u) => s + (Number(up[u.id]) || 0), 0);
+function mergeCanStart() {
+  return RARITIES.some((r, i) => i < RARITIES.length - 1 && catsByRarity(r.id).length >= MERGE_COUNT);
 }
-/* Кого отдаём в слияние: сначала неактивные, затем с наименьшей прокачкой; активный — в самом конце */
-function mergeCandidates(rarityId) {
-  const active = profile.activeCat;
-  return catsByRarity(rarityId).slice().sort((a, b) => {
-    const aAct = a.id === active ? 1 : 0, bAct = b.id === active ? 1 : 0;
-    if (aAct !== bAct) return aAct - bAct;
-    const ua = catUpgradeTotal(a), ub = catUpgradeTotal(b);
-    if (ua !== ub) return ua - ub;
-    return String(a.id).localeCompare(String(b.id));
-  });
+/* Выбранные котята: только существующие, нужной редкости, не больше MERGE_COUNT */
+function mergeSelectedIds() {
+  if (!mergeState || !mergeState.rarity) return [];
+  const raw = Array.isArray(mergeState.selected) ? mergeState.selected : [];
+  const out = [];
+  for (const id of raw) {
+    if (out.length >= MERGE_COUNT) break;
+    if (out.indexOf(id) >= 0) continue;
+    const c = profile.cats.find(x => x.id === id);
+    if (c && rarityOf(c).id === mergeState.rarity) out.push(id);
+  }
+  return out;
 }
 function makeUpgrades(src) {
   const out = {};
@@ -2587,99 +2590,273 @@ function drawBackground(c, cam) {
   }
 }
 
-/* ---------------- ОТРИСОВКА ПЛАТФОРМЫ ---------------- */
-const platGradCache = new Map();
-function drawPlatform(c, p, cam) {
-  const ic = ICINGS[p.style % ICINGS.length];
-  const sx = p.x - cam, y = p.y, w = p.w, h = PLAT_H;
-  const ole = '#3b2a45';
-  if (sx + w < -30 || sx > VIEW_W + 30) return;
-  c.save();
-  // тень
-  c.fillStyle = 'rgba(95,60,90,.13)';
-  rr(c, sx + 4, y + 17, w, h - 10, 18); c.fill();
+/* ---------------- ОТРИСОВКА ПЛАТФОРМЫ ----------------
+   Объёмные торты-платформы (перенесено из preview/platforms/cakepf.js):
+   глазурь сверху и стекающая — единая деталь без разделяющего контура,
+   простой бисквит с лёгкой боковой тенью и кремовой прослойкой. */
+const PF_OLE = '#3b2a45';
+function pfMix(a, b, t) {
+  const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
+  const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function pfRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function pfRR(c, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
 
-  // бисквит (градиент кэшируем: платформа живёт на экране много кадров)
-  const gkey = (p.style % ICINGS.length) + '|' + Math.round(y);
-  let bg = platGradCache.get(gkey);
-  if (!bg) {
-    if (platGradCache.size > 48) platGradCache.clear();
-    bg = c.createLinearGradient(0, y + 14, 0, y + h);
-    bg.addColorStop(0, ic.sponge);
-    bg.addColorStop(1, ic.spongeDark);
-    platGradCache.set(gkey, bg);
+/* Потёки глазури: детерминированные для ширины платформы — капельки-язычки */
+function pfMakeDrips(w, rnd, baseH) {
+  const n = Math.max(1, Math.min(6, Math.round(w / 108)));
+  const slot = (w - 58) / n;
+  const drips = [];
+  for (let i = 0; i < n; i++) {
+    const cx = 29 + slot * (i + 0.5) + (rnd() - 0.5) * slot * 0.34;
+    const r = 6.6 + rnd() * 2.2;
+    let len = r * (1.5 + rnd() * 1.25) * (baseH / 78);
+    len = Math.min(len, 20);
+    drips.push({ x: cx, r, len });
   }
-  rr(c, sx, y + 14, w, h - 14, 18);
-  c.fillStyle = bg; c.fill();
+  return drips;
+}
+
+/* Единый контур глазури: верхняя плоскость + передний борт + потёки.
+   Верх и борт — один путь и один градиент, без линии-разделителя. */
+function pfGlazePath(c, x, y, w, r, drips, base) {
+  const top = y;
+  const amp = 1.5, phase = 1.3;
+  const yb = px => base + Math.sin((px - x) * 0.07 + phase) * amp;
+  c.beginPath();
+  c.moveTo(x + r, top);
+  c.lineTo(x + w - r, top);
+  c.quadraticCurveTo(x + w, top, x + w, top + r);
+  c.lineTo(x + w, base - r * 0.72);
+  c.quadraticCurveTo(x + w, yb(x + w - 8), x + w - 13, yb(x + w - 13));
+  let curX = x + w - 13;
+  const sorted = drips.slice().sort((a, b) => b.x - a.x);
+  const walk = (toX) => {
+    while (curX - toX > 15) {
+      curX -= 15;
+      c.lineTo(curX, yb(curX));
+    }
+    curX = toX;
+    c.lineTo(curX, yb(curX));
+  };
+  for (const d of sorted) {
+    const cx = x + d.x, rr = d.r;
+    const entry = cx + rr * 1.55;
+    const exit = cx - rr * 1.55;
+    if (entry >= curX - 2) continue;
+    walk(entry);
+    const by = yb(cx);
+    const bot = base + d.len;
+    const bulb = rr;                 // полуширина округлой капли
+    const neck = rr * 0.92;          // шейка у борта глазури (почти как капля)
+    const ny = base + d.len * 0.20;
+    const cy = bot - bulb;           // центр округлого низа
+    // правая шейка → капля-язычок
+    c.bezierCurveTo(cx + rr * 1.22, by + 1.2, cx + neck * 1.20, ny - d.len * 0.14, cx + neck, ny);
+    c.bezierCurveTo(cx + neck * 1.04, ny + (cy - ny) * 0.45, cx + bulb, cy - (cy - ny) * 0.50, cx + bulb, cy);
+    // округлый низ капли
+    c.bezierCurveTo(cx + bulb, cy + bulb * 1.32, cx - bulb, cy + bulb * 1.32, cx - bulb, cy);
+    // левая сторона обратно к борту
+    c.bezierCurveTo(cx - bulb, cy - (cy - ny) * 0.50, cx - neck * 1.04, ny + (cy - ny) * 0.45, cx - neck, ny);
+    c.bezierCurveTo(cx - neck * 1.20, ny - d.len * 0.14, cx - rr * 1.22, by + 1.2, exit, yb(exit));
+    curX = exit;
+  }
+  walk(x + 13);
+  c.quadraticCurveTo(x, yb(x + 8), x, base - r * 0.72);
+  c.lineTo(x, top + r);
+  c.quadraticCurveTo(x, top, x + r, top);
+  c.closePath();
+}
+
+/* Нарисовать объёмную торт-платформу: (c, x, y, w, h, style, seed).
+   x,y — левый верхний угол; w — ширина; h — высота (PLAT_H=78);
+   style — индекс вкуса (0..5, см. ICINGS); seed — для стабильных потёков/посыпки. */
+function drawCakePlatform(c, x, y, w, h, style, seed) {
+  h = h || 78;
+  const ic = ICINGS[((style | 0) % ICINGS.length + ICINGS.length) % ICINGS.length];
+  const rnd = pfRng(((seed == null ? 1 : seed) * 7919 + (style | 0) * 131 + 17) >>> 0);
+  const R = Math.min(16, h * 0.22);
+  const bodyR = 18;
+
+  // мягкая тень под платформой
   c.save();
-  rr(c, sx, y + 14, w, h - 14, 18); c.clip();
-  // поры бисквита
-  c.fillStyle = 'rgba(150,95,50,.18)';
-  for (const q of p.pores) { c.beginPath(); c.arc(sx + q.x, y + q.y, q.r, 0, 6.283); c.fill(); }
-  // кремовая прослойка
+  c.fillStyle = 'rgba(95,60,90,.12)';
+  c.beginPath();
+  c.ellipse(x + w / 2, y + h + 4, w * 0.47, 5.5, 0, 0, 6.283);
+  c.fill();
+  c.restore();
+
+  /* ---------- 1. БИСКВИТ (простой скруглённый) ---------- */
+  const bodyY = y + 15, bodyH = h - 15;
+  pfRR(c, x, bodyY, w, bodyH, bodyR);
+  let g = c.createLinearGradient(0, bodyY, 0, y + h);
+  g.addColorStop(0, pfMix(ic.sponge, '#ffffff', 0.10));
+  g.addColorStop(0.55, ic.sponge);
+  g.addColorStop(1, ic.spongeDark);
+  c.fillStyle = g;
+  c.fill();
+
+  c.save();
+  pfRR(c, x, bodyY, w, bodyH, bodyR);
+  c.clip();
+  // лёгкая боковая тень (объём)
+  let gh = c.createLinearGradient(x, 0, x + w, 0);
+  gh.addColorStop(0, 'rgba(255,255,255,.16)');
+  gh.addColorStop(0.14, 'rgba(255,255,255,.03)');
+  gh.addColorStop(0.68, 'rgba(59,42,69,0)');
+  gh.addColorStop(1, 'rgba(59,42,69,.15)');
+  c.fillStyle = gh;
+  c.fillRect(x, bodyY, w, bodyH);
+  // лёгкая тень от глазури на бисквите (в просветах между каплями)
+  let gs = c.createLinearGradient(0, y + 28, 0, y + 46);
+  gs.addColorStop(0, 'rgba(59,42,69,.15)');
+  gs.addColorStop(1, 'rgba(59,42,69,0)');
+  c.fillStyle = gs;
+  c.fillRect(x, y + 28, w, 20);
+
+  // кремовая прослойка — простая, с чуть волнистым краем
+  const cy = y + h - 26;
+  const creamPhase = 0.9;
+  const creamPath = (dy) => {
+    c.beginPath();
+    c.moveTo(x, cy + dy);
+    for (let px = x; px <= x + w + 10; px += 22) c.lineTo(px, cy + dy + Math.sin((px - x) * 0.05 + creamPhase) * 1.2);
+    c.lineTo(x + w + 10, cy + 10 + dy);
+    for (let px = x + w + 10; px >= x - 10; px -= 22) c.lineTo(px, cy + 10 + dy + Math.sin((px - x) * 0.05 + creamPhase) * 1.2);
+    c.closePath();
+  };
+  creamPath(2.4);
+  c.fillStyle = 'rgba(59,42,69,.12)';
+  c.fill();
   c.fillStyle = ic.cream;
-  c.fillRect(sx, y + 42, w, 12);
-  c.fillStyle = 'rgba(255,145,170,.65)';
-  for (let k = 0; k < Math.floor(w / 42); k++) {
-    const bx = sx + 22 + ((k * 97 + 13) % Math.max(1, w - 44));
-    c.beginPath(); c.ellipse(bx, y + 48, 3.6, 2.1, 0.25, 0, 6.283); c.fill();
+  creamPath(0);
+  c.fill();
+
+  // немного ягодных точек в креме
+  const jamN = Math.max(2, Math.round(w / 90));
+  for (let i = 0; i < jamN; i++) {
+    const jx = x + 26 + (i + 0.5) * (w - 52) / jamN + (rnd() - 0.5) * 12;
+    const jy = cy + 5 + Math.sin((jx - x) * 0.05 + creamPhase) * 1.2;
+    c.fillStyle = 'rgba(240,105,145,.72)';
+    c.beginPath();
+    c.ellipse(jx, jy, 3.2 + rnd() * 1.0, 1.9, 0.15, 0, 6.283);
+    c.fill();
+  }
+
+  // чуть-чуть пор бисквита (совсем немного, для живости)
+  c.fillStyle = 'rgba(150,95,50,.16)';
+  const poreN = Math.max(2, Math.round(w / 120));
+  for (let i = 0; i < poreN; i++) {
+    const px = x + 16 + rnd() * (w - 32);
+    const py = y + 42 + rnd() * Math.max(4, h - 74);
+    c.beginPath();
+    c.arc(px, py, 1.3 + rnd() * 0.8, 0, 6.283);
+    c.fill();
   }
   c.restore();
-  // контур бисквита
-  rr(c, sx, y + 14, w, h - 14, 18);
-  c.strokeStyle = ole; c.lineWidth = 3; c.stroke();
 
-  // потёки глазури (снизу)
-  for (const d of p.drips) {
-    c.beginPath(); c.arc(sx + d.x, y + 30, d.r, 0, 6.283);
-    c.fillStyle = ic.top; c.fill();
-    c.strokeStyle = ole; c.lineWidth = 3; c.stroke();
-  }
-  // верхний слой глазури
-  topFrostPath(c, sx, y, w, 32, 16);
-  c.fillStyle = ic.top; c.fill();
-  // блик
-  c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 3; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(sx + 16, y + 6.5); c.lineTo(sx + Math.min(w * 0.38, 78), y + 6.5); c.stroke();
-  // посыпка
-  for (const s of p.sprinkles) {
+  pfRR(c, x, bodyY, w, bodyH, bodyR);
+  c.strokeStyle = PF_OLE;
+  c.lineWidth = 3;
+  c.lineJoin = 'round';
+  c.stroke();
+
+  /* ---------- 2. ГЛАЗУРЬ: ВЕРХ + БОРТ + ПОТЁКИ ОДНИМ ЦЕЛЫМ ---------- */
+  const base = y + Math.round(32 + (h - 78) * 0.35);
+  const drips = pfMakeDrips(w, rnd, h);
+  const glazePath = () => pfGlazePath(c, x, y, w, R, drips, base);
+  glazePath();
+  const maxLen = drips.reduce((m, d) => Math.max(m, d.len), 0);
+  const gEnd = base + Math.max(11, maxLen + 2);
+  const gh2 = gEnd - y;
+  let gg = c.createLinearGradient(0, y, 0, gEnd);
+  gg.addColorStop(0.00, pfMix(ic.light, '#ffffff', 0.40)); // светлая верхняя плоскость
+  gg.addColorStop(12 / gh2, ic.light);
+  gg.addColorStop(22.4 / gh2, pfMix(ic.light, ic.top, 0.62)); // плавный переход в борт
+  gg.addColorStop(30.1 / gh2, ic.top);
+  gg.addColorStop(Math.min(0.985, 43 / gh2), ic.dark);        // кончики потёков
+  gg.addColorStop(1.00, ic.dark);
+  c.fillStyle = gg;
+  c.fill();
+
+  c.save();
+  glazePath();
+  c.clip();
+  // лёгкая боковая тень на глазури
+  gh = c.createLinearGradient(x, 0, x + w, 0);
+  gh.addColorStop(0, 'rgba(255,255,255,.22)');
+  gh.addColorStop(0.2, 'rgba(255,255,255,.04)');
+  gh.addColorStop(0.68, 'rgba(59,42,69,.01)');
+  gh.addColorStop(1, 'rgba(59,42,69,.15)');
+  c.fillStyle = gh;
+  c.fillRect(x, y, w, h);
+  // мягкий блик на верхней плоскости (без контура)
+  c.fillStyle = 'rgba(255,255,255,.52)';
+  pfRR(c, x + 16, y + 5, Math.min(w * 0.30, 112), 4.6, 2.3); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.24)';
+  pfRR(c, x + 22, y + 12, Math.min(w * 0.42, 160), 3.2, 1.6); c.fill();
+
+  // посыпка на верхней плоскости
+  const sprN = Math.max(2, Math.min(14, Math.round(w / 56)));
+  for (let i = 0; i < sprN; i++) {
+    const sx = x + 18 + rnd() * (w - 36);
+    const sy = y + 7 + rnd() * 11;
+    if (sx < x + 128 && sy < y + 11) continue;
+    const ang = (rnd() - 0.5) * 0.8;
+    const len = 6.5 + rnd() * 3.5;
+    const col = SPRINKLE_COLORS[(rnd() * SPRINKLE_COLORS.length) | 0];
     c.save();
-    c.translate(sx + s.x, y + s.y);
-    c.rotate(s.r);
-    c.fillStyle = s.c;
-    rr(c, -s.l / 2, -1.9, s.l, 3.8, 1.9); c.fill();
+    c.translate(sx, sy);
+    c.rotate(ang);
+    c.fillStyle = 'rgba(59,42,69,.14)';
+    pfRR(c, -len / 2, -1.0, len, 3, 1.5); c.fill();
+    c.fillStyle = col;
+    pfRR(c, -len / 2, -1.6, len, 3, 1.5); c.fill();
     c.restore();
   }
-  // контур верхней глазури
-  c.beginPath();
-  c.moveTo(sx, y + 32);
-  c.lineTo(sx, y + 16);
-  c.quadraticCurveTo(sx, y, sx + 16, y);
-  c.lineTo(sx + w - 16, y);
-  c.quadraticCurveTo(sx + w, y, sx + w, y + 16);
-  c.lineTo(sx + w, y + 32);
-  c.strokeStyle = ole; c.lineWidth = 3; c.lineCap = 'round'; c.stroke();
-  // нижняя обводка глазури (чёрная) — рисуем только по свободным от потёков участкам
-  const baseY = y + 32;
-  const dripGaps = p.drips.map(d => {
-    const dy = baseY - (y + 30);
-    const half = Math.sqrt(Math.max(0, d.r * d.r - dy * dy)) + 1.5;
-    return [sx + d.x - half, sx + d.x + half];
-  }).sort((a, b) => a[0] - b[0]);
-  c.strokeStyle = '#000'; c.lineWidth = 3; c.lineCap = 'round';
-  let segX = sx;
-  const rightX = sx + w;
-  for (const g of dripGaps) {
-    const gapStart = Math.min(Math.max(g[0], sx), rightX);
-    if (gapStart > segX + 0.5) {
-      c.beginPath(); c.moveTo(segX, baseY); c.lineTo(gapStart, baseY); c.stroke();
-    }
-    segX = Math.max(segX, Math.min(g[1], rightX));
-  }
-  if (rightX > segX + 0.5) {
-    c.beginPath(); c.moveTo(segX, baseY); c.lineTo(rightX, baseY); c.stroke();
+
+  // мягкий блик на каждой капле
+  for (const d of drips) {
+    const cx = x + d.x, hy = base + d.len * 0.62;
+    c.fillStyle = 'rgba(255,255,255,.38)';
+    c.beginPath();
+    c.ellipse(cx - d.r * 0.30, hy, Math.max(1.5, d.r * 0.20), Math.max(2.2, d.len * 0.22), 0, 0, 6.283);
+    c.fill();
   }
   c.restore();
+
+  glazePath();
+  c.strokeStyle = PF_OLE;
+  c.lineWidth = 3;
+  c.lineJoin = 'round';
+  c.stroke();
+
+  return { style, w, h, drips };
+}
+
+function drawPlatform(c, p, cam) {
+  const sx = p.x - cam, y = p.y, w = p.w, h = PLAT_H;
+  if (sx + w < -30 || sx > VIEW_W + 30) return;
+  const seed = ((Math.round(p.x * 13 + p.y * 7 + p.w * 3) + (p.style | 0) * 101 + 17) >>> 0) || 1;
+  drawCakePlatform(c, sx, y, w, h, p.style, seed);
 }
 
 /* ---------------- ОТРИСОВКА ЧАСТИЦ ---------------- */
@@ -3246,40 +3423,152 @@ function traitBarsHTML(trait) {
 }
 
 function mergeCardHTML() {
-  let rows = '';
-  for (let i = 0; i < RARITIES.length - 1; i++) {
-    const from = RARITIES[i], to = RARITIES[i + 1];
-    const have = catsByRarity(from.id).length;
-    const pct = Math.min(100, Math.round(have / MERGE_COUNT * 100));
-    const can = have >= MERGE_COUNT;
-    rows += '' +
-      '<div class="merge-row' + (can ? ' can' : '') + '">' +
-        '<div class="merge-what">' +
-          '<span class="rarity-badge r-' + from.id + '">' + esc(rarityName(from)) + '</span>' +
-          '<span class="merge-arrow">×' + MERGE_COUNT + ' →</span>' +
-          '<span class="rarity-badge r-' + to.id + '">' + esc(rarityName(to)) + '</span>' +
-        '</div>' +
-        '<div class="merge-prog"><div class="merge-bar"><i style="width:' + pct + '%"></i></div><span class="merge-have">' + have + ' / ' + MERGE_COUNT + '</span></div>' +
-        '<button type="button" class="btn btn-sm ' + (can ? 'btn-primary' : '') + '" data-act="merge-cats" data-rarity="' + from.id + '"' + (can ? '' : ' disabled') + '>' + t('pets.mergeBtn') + '</button>' +
+  const head = (title, desc) => '' +
+    '<div class="merge-head">' +
+      '<div class="adopt-ico merge-ico">🔀</div>' +
+      '<div class="adopt-main">' +
+        '<div class="adopt-title">' + title + '</div>' +
+        '<div class="adopt-desc">' + desc + '</div>' +
+      '</div>' +
+    '</div>';
+
+  // Выбрана редкость — отмечаем 6 котят в списке питомцев
+  if (mergeState && mergeState.rarity) {
+    const from = RARITY_BY_ID[mergeState.rarity];
+    const toId = from ? nextRarityId(from.id) : null;
+    if (from && toId) {
+      const sel = mergeSelectedIds().length;
+      let dots = '';
+      for (let i = 0; i < MERGE_COUNT; i++) dots += '<i class="' + (i < sel ? 'on' : '') + '"></i>';
+      return '' +
+        '<div class="merge-card merge-active">' +
+          head(esc(t('pets.mergeModeTitle', { from: rarityName(from), to: rarityName(RARITY_BY_ID[toId]), need: MERGE_COUNT })), t('pets.mergeModeHint')) +
+          '<div class="merge-pickbar">' +
+            '<span class="merge-dots" id="mergeDots" aria-hidden="true">' + dots + '</span>' +
+            '<span class="merge-have" id="mergeHave">' + t('pets.mergeSelected', { n: sel, need: MERGE_COUNT }) + '</span>' +
+            '<button type="button" class="btn btn-sm btn-alt" data-act="merge-cancel">' + t('common.cancel') + '</button>' +
+          '</div>' +
+        '</div>';
+    }
+  }
+
+  // Выбор редкости котят для слияния
+  if (mergeState && mergeState.step === 'rarity') {
+    let opts = '';
+    for (let i = 0; i < RARITIES.length - 1; i++) {
+      const from = RARITIES[i], to = RARITIES[i + 1];
+      const have = catsByRarity(from.id).length;
+      const ok = have >= MERGE_COUNT;
+      const pct = Math.min(100, Math.round(have / MERGE_COUNT * 100));
+      opts += '' +
+        '<button type="button" class="merge-row merge-opt' + (ok ? ' can' : '') + '" data-act="merge-rarity" data-rarity="' + from.id + '"' + (ok ? '' : ' disabled') + '>' +
+          '<span class="merge-what">' +
+            '<span class="rarity-badge r-' + from.id + '">' + esc(rarityName(from)) + '</span>' +
+            '<span class="merge-arrow">×' + MERGE_COUNT + ' →</span>' +
+            '<span class="rarity-badge r-' + to.id + '">' + esc(rarityName(to)) + '</span>' +
+          '</span>' +
+          '<span class="merge-prog"><span class="merge-bar"><i style="width:' + pct + '%"></i></span><span class="merge-have">' + have + ' / ' + MERGE_COUNT + '</span></span>' +
+          (ok ? '' : '<span class="merge-need">' + t('pets.mergeNeed6') + '</span>') +
+        '</button>';
+    }
+    return '' +
+      '<div class="merge-card merge-open">' +
+        head(t('pets.mergeTitle'), t('pets.mergePickRarity')) +
+        '<div class="merge-list">' + opts + '</div>' +
+        '<div class="merge-foot"><button type="button" class="btn btn-sm btn-alt" data-act="merge-cancel">' + t('common.cancel') + '</button></div>' +
       '</div>';
   }
+
+  // Начальное состояние: кнопка «Слить котят»
+  const anyCan = mergeCanStart();
   return '' +
     '<div class="merge-card">' +
-      '<div class="merge-head">' +
-        '<div class="adopt-ico merge-ico">🔀</div>' +
-        '<div class="adopt-main">' +
-          '<div class="adopt-title">' + t('pets.mergeTitle') + '</div>' +
-          '<div class="adopt-desc">' + t('pets.mergeDesc') + '</div>' +
-        '</div>' +
+      head(t('pets.mergeTitle'), t('pets.mergeDesc')) +
+      '<div class="merge-start">' +
+        '<button type="button" class="btn btn-sm ' + (anyCan ? 'btn-primary' : '') + '" data-act="merge-open"' + (anyCan ? '' : ' disabled') + '>🔀 ' + t('pets.mergeStart') + '</button>' +
+        (anyCan ? '' : '<span class="up-poor">' + t('pets.mergeNeedMore') + '</span>') +
       '</div>' +
-      '<div class="merge-list">' + rows + '</div>' +
     '</div>';
+}
+
+/* Плавающая кнопка «Слить» слева снизу — видна, когда выбрано 6 котят */
+function updateMergeGoBtn() {
+  const b = $('mergeGoBtn');
+  if (!b) return;
+  const on = currentTab === 'pets' && !!(mergeState && mergeState.rarity && mergeSelectedIds().length >= MERGE_COUNT);
+  b.classList.toggle('hidden', !on);
+  if (on) b.textContent = '🔀 ' + t('pets.mergeBtn');
+}
+
+/* Сбросить режим слияния */
+function resetMerge() {
+  mergeState = null;
+  updateMergeGoBtn();
+}
+
+/* Отметить/снять котёнка в режиме слияния */
+function toggleMergePick(id) {
+  if (!mergeState || !mergeState.rarity) return;
+  const cat = profile.cats.find(c => c.id === id);
+  if (!cat || rarityOf(cat).id !== mergeState.rarity) return;
+  const sel = mergeSelectedIds();
+  const i = sel.indexOf(id);
+  if (i >= 0) sel.splice(i, 1);
+  else {
+    if (sel.length >= MERGE_COUNT) { showToast(t('pets.mergeMax')); return; }
+    sel.push(id);
+  }
+  mergeState.selected = sel;
+  sfxClick();
+  // Обновляем карточки и счётчик без полной перерисовки меню
+  const set = new Set(sel);
+  document.querySelectorAll('#panel .pet-card.pickable').forEach(card => {
+    const on = set.has(card.dataset.cat);
+    card.classList.toggle('sel', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const dots = $('mergeDots');
+  if (dots) Array.from(dots.children).forEach((el, idx) => el.classList.toggle('on', idx < sel.length));
+  const have = $('mergeHave');
+  if (have) have.textContent = t('pets.mergeSelected', { n: sel.length, need: MERGE_COUNT });
+  updateMergeGoBtn();
+}
+
+/* Слияние выбранных 6 котят в одного котёнка следующей редкости */
+function doMergeSelected() {
+  if (!mergeState || !mergeState.rarity) return;
+  const fromId = mergeState.rarity;
+  const toId = nextRarityId(fromId);
+  const ids = mergeSelectedIds();
+  if (!toId || ids.length < MERGE_COUNT) return;
+  const usedIds = new Set(ids);
+  const activeUsed = usedIds.has(profile.activeCat);
+  profile.cats = profile.cats.filter(c => !usedIds.has(c.id));
+  const ownedSkins = SKIN_ORDER.filter(id => skinOwned(id));
+  const cat = makeCat({
+    id: 'cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+    name: randomCatName(profile.lang),
+    skin: ownedSkins[(Math.random() * ownedSkins.length) | 0] || 'grey',
+    trait: rollTrait(),
+    rarity: toId
+  }, profile.lang);
+  profile.cats.push(cat);
+  if (activeUsed || !profile.cats.some(c => c.id === profile.activeCat)) profile.activeCat = cat.id;
+  mergeState = null;
+  saveProfile();
+  sfxLevelUp();
+  updateWallet();
+  updateHud();
+  renderMenu(true);
+  showToast(t('pets.mergeDone', { name: cat.name, rarity: rarityName(RARITY_BY_ID[toId]) }));
 }
 
 function petsHTML() {
   const lvl = levelInfo(profile.xp).level;
   const cost = adoptCost();
   const can = profile.sweets >= cost;
+  const mergeRarity = (mergeState && mergeState.rarity) ? mergeState.rarity : null;
+  const pickedIds = new Set(mergeRarity ? mergeSelectedIds() : []);
   let html = '<div class="section-head"><h2>' + t('pets.title') + '</h2><p class="sub">' + t('pets.sub') + '</p></div>';
   html += '' +
     '<div class="adopt-card">' +
@@ -3294,7 +3583,8 @@ function petsHTML() {
       '</div>' +
     '</div>';
   html += mergeCardHTML();
-  html += '<div class="pets-grid">';
+  html += '<div class="pets-grid' + (mergeRarity ? ' picking' : '') + '">';
+  const onlyOne = profile.cats.length <= 1;
   for (const cat of profile.cats) {
     const active = profile.activeCat === cat.id;
     const tr = traitOf(cat);
@@ -3304,12 +3594,17 @@ function petsHTML() {
     const idAttr = esc(cat.id);
     const bonusPct = Math.round((rar.mult - 1) * 100);
     const jumpPct = Math.round(((rar.jump || 1) - 1) * 100);
+    const canPick = !!mergeRarity && rar.id === mergeRarity;
+    const picked = canPick && pickedIds.has(cat.id);
     let actions = '';
     if (!active) actions += '<button type="button" class="btn btn-sm btn-primary" data-act="select-cat" data-cat="' + idAttr + '">' + t('pets.choose') + '</button>';
     actions += '<button type="button" class="btn btn-sm btn-alt" data-act="rename-cat" data-cat="' + idAttr + '">' + t('pets.rename') + '</button>';
     actions += '<button type="button" class="btn btn-sm btn-alt" data-act="cat-skins" data-cat="' + idAttr + '">' + t('pets.skinsBtn') + '</button>';
+    actions += '<button type="button" class="btn btn-sm btn-del" data-act="del-cat" data-cat="' + idAttr + '"' + (onlyOne ? ' disabled title="' + esc(t('pets.delLast')) + '"' : '') + '>🗑 ' + t('pets.delBtn') + '</button>';
+    const cardCls = 'pet-card ' + (active ? 'active ' : '') + (mergeRarity ? (canPick ? 'pickable ' + (picked ? 'sel' : '') : 'no-pick') : '');
+    const pickAttrs = canPick ? ' data-act="merge-pick" data-cat="' + idAttr + '" role="button" tabindex="0" aria-pressed="' + (picked ? 'true' : 'false') + '"' : '';
     html += '' +
-      '<div class="pet-card ' + (active ? 'active' : '') + '">' +
+      '<div class="' + cardCls + '"' + pickAttrs + '>' +
         '<div class="pet-thumb"><div class="preview-box">' + previewCanvas(skinId, lvl, 220) + '</div></div>' +
         '<div class="pet-info">' +
           '<div class="pet-name">' + nameEsc + rarityBadge(rar) + (active ? '<span class="pet-tag">' + t('pets.active') + '</span>' : '') + '</div>' +
@@ -3492,6 +3787,7 @@ function renderMenu(keepView) {
   else panel.innerHTML = homeHTML();
   panel.scrollTop = keepView ? prevScroll : 0;
   refreshPreviews();
+  updateMergeGoBtn();
   if (focusSel) {
     const el = panel.querySelector(focusSel);
     if (el && !el.disabled) {
@@ -3507,12 +3803,18 @@ function blurActive() {
 }
 
 function hideOverlays() {
-  ['ovMenu', 'ovPause', 'ovOver', 'ovName'].forEach(id => $(id).classList.add('hidden'));
+  if (delConfirm) closeConfirm(true);
+  mergeState = null;
+  ['ovMenu', 'ovPause', 'ovOver', 'ovName', 'ovConfirm'].forEach(id => $(id).classList.add('hidden'));
+  updateMergeGoBtn();
 }
 
 function openMenu(tab) {
   blurActive();
   closeNameModal(true);
+  if (delConfirm) closeConfirm(true);
+  mergeState = null;
+  updateMergeGoBtn();
   game.state = 'menu';
   game.runActive = false;
   game.camY = 0;
@@ -3696,6 +3998,60 @@ function submitNameModal() {
   renderMenu(true);
 }
 
+/* ---------------- МОДАЛКА ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ КОТЁНКА ---------------- */
+let delConfirm = null; // { catId }
+
+function openDelModal(catId) {
+  const cat = profile.cats.find(c => c.id === catId);
+  if (!cat) return;
+  if (profile.cats.length <= 1) { showToast(t('pets.delLast')); return; }
+  delConfirm = { catId };
+  $('confirmTitle').textContent = t('pets.delTitle');
+  $('confirmSub').textContent = t('pets.delSub', { name: cat.name });
+  $('confirmCancelBtn').textContent = t('common.cancel');
+  $('confirmOkBtn').textContent = t('pets.delOk');
+  $('ovConfirm').classList.remove('hidden');
+  setTimeout(() => { try { $('confirmCancelBtn').focus(); } catch (e) { /* ignore */ } }, 30);
+  refreshPreviews();
+}
+
+function closeConfirm(force) {
+  if (!force && !delConfirm) return false;
+  delConfirm = null;
+  $('ovConfirm').classList.add('hidden');
+  blurActive();
+  refreshPreviews();
+  return true;
+}
+
+function confirmDeleteCat() {
+  if (!delConfirm) return;
+  const id = delConfirm.catId;
+  const idx = profile.cats.findIndex(c => c.id === id);
+  if (idx < 0) { closeConfirm(true); return; }
+  if (profile.cats.length <= 1) {
+    closeConfirm(true);
+    showToast(t('pets.delLast'));
+    return;
+  }
+  const cat = profile.cats[idx];
+  const wasActive = profile.activeCat === cat.id;
+  profile.cats.splice(idx, 1);
+  if (wasActive || !profile.cats.some(c => c.id === profile.activeCat)) {
+    profile.activeCat = profile.cats[Math.min(idx, profile.cats.length - 1)].id;
+  }
+  if (mergeState && mergeState.rarity) {
+    mergeState.selected = mergeSelectedIds().filter(x => x !== id);
+    if (catsByRarity(mergeState.rarity).length < MERGE_COUNT) mergeState = null;
+  }
+  saveProfile();
+  closeConfirm(true);
+  updateWallet();
+  updateHud();
+  renderMenu(true);
+  showToast(t('pets.delDone', { name: cat.name }));
+}
+
 function pauseGame() {
   if (game.state !== 'playing') return;
   blurActive();
@@ -3744,6 +4100,7 @@ $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
   currentTab = b.dataset.tab;
+  if (currentTab !== 'pets') resetMerge();
   sfxClick();
   renderMenu();
   if (currentTab === 'board') loadBoard();
@@ -3803,30 +4160,26 @@ $('panel').addEventListener('click', e => {
     if (profile.sweets < adoptCost()) return;
     sfxClick();
     openNameModal('adopt', null);
-  } else if (act === 'merge-cats') {
-    const fromId = btn.dataset.rarity;
-    const toId = nextRarityId(fromId);
-    if (!toId) return;
-    const cand = mergeCandidates(fromId);
-    if (cand.length < MERGE_COUNT) return;
-    const usedIds = new Set(cand.slice(0, MERGE_COUNT).map(c => c.id));
-    const activeUsed = usedIds.has(profile.activeCat);
-    profile.cats = profile.cats.filter(c => !usedIds.has(c.id));
-    const ownedSkins = SKIN_ORDER.filter(id => skinOwned(id));
-    const cat = makeCat({
-      id: 'cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-      name: randomCatName(profile.lang),
-      skin: ownedSkins[(Math.random() * ownedSkins.length) | 0] || 'grey',
-      trait: rollTrait(),
-      rarity: toId
-    }, profile.lang);
-    profile.cats.push(cat);
-    if (activeUsed || !profile.cats.some(c => c.id === profile.activeCat)) profile.activeCat = cat.id;
-    saveProfile();
-    sfxLevelUp();
-    updateWallet();
+  } else if (act === 'merge-open') {
+    mergeState = { step: 'rarity' };
+    sfxClick();
     renderMenu(true);
-    showToast(t('pets.mergeDone', { name: cat.name, rarity: rarityName(RARITY_BY_ID[toId]) }));
+  } else if (act === 'merge-rarity') {
+    const fromId = btn.dataset.rarity;
+    if (!nextRarityId(fromId) || catsByRarity(fromId).length < MERGE_COUNT) return;
+    mergeState = { rarity: fromId, selected: [] };
+    sfxClick();
+    renderMenu(true);
+  } else if (act === 'merge-cancel') {
+    resetMerge();
+    sfxClick();
+    renderMenu(true);
+  } else if (act === 'merge-pick') {
+    toggleMergePick(btn.dataset.cat);
+  } else if (act === 'del-cat') {
+    const id = btn.dataset.cat;
+    if (profile.cats.length <= 1) { showToast(t('pets.delLast')); return; }
+    if (profile.cats.some(c => c.id === id)) { sfxClick(); openDelModal(id); }
   } else if (act === 'select-cat') {
     const id = btn.dataset.cat;
     if (profile.cats.some(c => c.id === id)) {
@@ -3930,6 +4283,27 @@ $('ovName').addEventListener('click', e => {
   sfxClick(); closeNameModal();
 });
 
+// Плавающая кнопка слияния и модалка подтверждения удаления
+$('mergeGoBtn').addEventListener('click', () => {
+  if (!mergeState || mergeSelectedIds().length < MERGE_COUNT) return;
+  sfxClick();
+  doMergeSelected();
+});
+$('confirmCancelBtn').addEventListener('click', () => { sfxClick(); closeConfirm(); });
+$('confirmOkBtn').addEventListener('click', () => { sfxClick(); confirmDeleteCat(); });
+$('ovConfirm').addEventListener('click', e => {
+  if (e.target !== $('ovConfirm')) return;
+  sfxClick(); closeConfirm();
+});
+$('panel').addEventListener('keydown', e => {
+  if (e.code !== 'Enter' && e.code !== 'Space') return;
+  const el = e.target;
+  if (el && el.matches && el.matches('.pet-card[data-act="merge-pick"]')) {
+    e.preventDefault();
+    toggleMergePick(el.dataset.cat);
+  }
+});
+
 $('langSwitch').addEventListener('click', e => {
   const b = e.target.closest('button[data-lang]');
   if (!b) return;
@@ -3972,8 +4346,19 @@ addEventListener('keydown', e => {
   const activeTag = document.activeElement && document.activeElement.tagName;
   const typing = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
 
+  if (delConfirm) {
+    if (k === 'Escape') { e.preventDefault(); closeConfirm(); }
+    return;
+  }
   if (typing || nameModal) {
     if (k === 'Escape' && nameModal && nameModal.mode !== 'nick-first') { e.preventDefault(); closeNameModal(); }
+    return;
+  }
+  if (e.defaultPrevented) return;
+  if (k === 'Escape' && mergeState) {
+    e.preventDefault();
+    resetMerge();
+    if (game.state === 'menu' && currentTab === 'pets') renderMenu(true);
     return;
   }
 
