@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐱</text></svg>">
-<link rel="stylesheet" href="fonts.css?v=16">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="fonts.css?v=17">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="app">
@@ -26,9 +26,15 @@
         <span>🍬</span><b id="walletVal">0</b>
       </div>
       <div class="lang-switch" id="langSwitch">
-        <button type="button" data-lang="ru">RU</button>
-        <button type="button" data-lang="en">EN</button>
-        <button type="button" data-lang="es">ES</button>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="uk">Українська</option>
+          <option value="be">Беларуская</option>
+          <option value="zh">中文</option>
+          <option value="de">Deutsch</option>
+        </select>
       </div>
       <button type="button" id="soundBtn" class="icon-btn" aria-label="sound">🔉</button>
     </div>
@@ -60,6 +66,22 @@
 <!-- ГЛАВНОЕ МЕНЮ -->
 <div class="overlay" id="ovMenu">
   <div class="card menu-card">
+    <div class="menu-bar">
+      <div class="menu-wallet" id="menuWalletBox" title="Сладости">
+        <span>🍬</span><b id="menuWalletVal">0</b>
+      </div>
+      <div class="lang-switch menu-lang">
+        <select id="menuLang" class="lang-select" aria-label="Language">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="uk">Українська</option>
+          <option value="be">Беларуская</option>
+          <option value="zh">中文</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </div>
+    </div>
     <div class="tabs-wrap" id="tabsWrap">
       <nav class="tabs" id="tabs" aria-label="Разделы меню">
         <button type="button" data-tab="home"><span class="tab-ico">🎮</span><span class="tab-txt">Игра</span></button>
@@ -146,9 +168,9 @@
 
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="config.js?v=16"></script>
-<script src="data.js?v=16"></script>
-<script src="pixelcats.js?v=16"></script>
-<script src="game.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="data.js?v=17"></script>
+<script src="pixelcats.js?v=17"></script>
+<script src="game.js?v=17"></script>
 </body>
 </html>

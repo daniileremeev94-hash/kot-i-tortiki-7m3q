@@ -3212,6 +3212,8 @@ let currentTab = 'home';
 
 function updateWallet() {
   $('walletVal').textContent = profile.sweets;
+  const mw = $('menuWalletVal');
+  if (mw) mw.textContent = profile.sweets;
 }
 
 let hudEls = null;
@@ -3275,9 +3277,14 @@ function renderStatic() {
   $('brandName').textContent = t('brand');
   $('brandTag').textContent = t('tagline');
   $('walletBox').title = t('walletTitle');
+  if ($('menuWalletBox')) $('menuWalletBox').title = t('walletTitle');
   $('soundBtn').textContent = profile.sound ? '🔊' : '🔇';
   $('soundBtn').title = t('soundTitle');
-  document.querySelectorAll('#langSwitch button').forEach(b => b.classList.toggle('on', b.dataset.lang === profile.lang));
+  document.querySelectorAll('.lang-select').forEach(s => {
+    s.value = profile.lang;
+    s.title = t('langTitle');
+    s.setAttribute('aria-label', t('langTitle'));
+  });
   document.querySelectorAll('#tabs button').forEach(b => {
     const tx = b.querySelector('.tab-txt');
     const label = t('tabs.' + b.dataset.tab);
@@ -4304,16 +4311,17 @@ $('panel').addEventListener('keydown', e => {
   }
 });
 
-$('langSwitch').addEventListener('click', e => {
-  const b = e.target.closest('button[data-lang]');
-  if (!b) return;
-  if (!I18N[b.dataset.lang]) return;
-  profile.lang = b.dataset.lang;
+function setLang(lang) {
+  if (!I18N[lang] || profile.lang === lang) return;
+  profile.lang = lang;
   saveProfile();
   sfxClick();
   renderStatic();
-  if (game.state === 'menu') renderMenu();
+  if (game.state === 'menu') renderMenu(true);
   updateHud();
+}
+document.querySelectorAll('.lang-select').forEach(s => {
+  s.addEventListener('change', () => setLang(s.value));
 });
 
 $('soundBtn').addEventListener('click', () => {

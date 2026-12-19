@@ -178,7 +178,8 @@ const I18N = {
     mShort: 'м',
     secShort: 'с',
     walletTitle: 'Сладости',
-    soundTitle: 'Звук'
+    soundTitle: 'Звук',
+    langTitle: 'Язык'
   },
 
   en: {
@@ -358,7 +359,8 @@ const I18N = {
     mShort: 'm',
     secShort: 's',
     walletTitle: 'Sweets',
-    soundTitle: 'Sound'
+    soundTitle: 'Sound',
+    langTitle: 'Language'
   },
 
   es: {
@@ -538,7 +540,732 @@ const I18N = {
     mShort: 'm',
     secShort: 's',
     walletTitle: 'Dulces',
-    soundTitle: 'Sonido'
+    soundTitle: 'Sonido',
+    langTitle: 'Idioma'
+  },
+
+  uk: {
+    brand: 'Кіт і Тортики',
+    tagline: 'кондитерський раннер',
+    tabs: { home: 'Гра', upgrades: 'Прокачка', pets: 'Питомці', skins: 'Скіни', accessories: 'Аксесуари', board: 'Рейтинг' },
+    tabsScroll: { prev: 'Прогорнути вкладки вліво', next: 'Прогорнути вкладки вправо' },
+    home: {
+      heroTitle: 'Біжи по тортиках!',
+      heroSub: 'Сірий кіт мчить кондитерським всесвітом. Перестрибуй прірви, збирай солодощі та рости свого кошеня.',
+      play: 'Грати 🍰',
+      best: 'Рекорд',
+      controlsTitle: 'Керування',
+      controlJump: 'Стрибок',
+      controlJumpKeys: 'Пробіл / ↑ / W / клік / тап',
+      controlPause: 'Пауза',
+      controlPauseKeys: 'P / Esc',
+      tipCollect: '🍬 Солодощі — валюта для прокачки та нових кошенят',
+      tipUpgrade: '🚀 Прокачка: швидкість, магніт і множник солодощів',
+      tipPets: '🐱 Заводь кошенят: у кожного своя рідкість, талант і забарвлення',
+      tipCupcake: '🍰 Кексик дає ×2 солодощів на 15 секунд',
+      tipFurniture: '🪑 Стілець — перешкода: перестрибни або застрибни зверху. Під столом можна пробігти, а зі стільця біля столу — стрибнути на стіл і забрати вазу з солодощами!',
+      tipPouf: '🛋️ Пуфик підкидає котика вгору — «буп!»',
+      tipCloud: '☁️ Впав із платформи — мінус лапка, але котик відпочине у хмарах цукрової вати й повернеться',
+      levelLabel: 'Рівень кошеняти',
+      stageLabel: 'Стадія',
+      xpShort: '{cur} / {need} досвіду'
+    },
+    stages: { baby: 'Кошеня', teen: 'Підліток', adult: 'Дорослий кіт', legend: 'Кіт-легенда' },
+    up: {
+      title: 'Прокачка кошеняти',
+      sub: 'Солодощі перетворюються на швидкість, магніт, множник солодощів і удачу. Прокачка у кожного кошеняти своя, а стрибок залежить від таланту й рідкості!',
+      perCat: 'Прокачка цього кошеняти',
+      growth: 'Ріст кошеняти',
+      xpToNext: '{cur} / {need} досвіду до наступного рівня',
+      maxLevel: 'Максимальний рівень!',
+      speedName: 'Швидкість',
+      speedDesc: 'Кіт біжить швидше — і стрибає далі з розбігу.',
+      magnetName: 'Магніт для солодощів',
+      magnetDesc: 'Солодощі притягуються до лапок із більшої відстані.',
+      sweetName: 'Множник солодощів',
+      sweetDesc: 'Кожні солодощі приносять трохи більше: +6% за рівень.',
+      luckName: 'Удача',
+      luckDesc: 'Є шанс, що перешкода чи падіння не заберуть лапку: +4% за рівень.',
+      chance: '{v}%',
+      now: 'Зараз',
+      next: 'Після',
+      levelShort: 'Рів. {n} / {max}',
+      buy: 'Покращити · {cost} 🍬',
+      maxed: 'Максимум',
+      kmh: '{v} км/год',
+      mult: '×{v}',
+      radius: '{v} м'
+    },
+    stats: { speed: 'Швидкість', jump: 'Стрибок', luck: 'Солодощі' },
+    pets: {
+      title: 'Мої кошенята',
+      sub: 'Заводь кошенят за солодощі: у кожного свій талант, рідкість і забарвлення. Чим рідкісніше кошеня, тим сильніший бонус.',
+      adoptTitle: 'Завести кошеня',
+      adoptDesc: 'Ти обираєш ім’я та забарвлення, а талант і рідкість випадають випадково. Нове кошеня завжди коштує 250 🍬.',
+      adopt: 'Завести · {cost} 🍬',
+      poor: 'Потрібно ще {n} 🍬',
+      active: 'Біжить зараз',
+      choose: 'Обрати',
+      rename: 'Ім’я',
+      skinsBtn: 'Скіни',
+      nameTitle: 'Як назвемо кошеня?',
+      nameSub: 'Новий друг обійдеться в {cost} 🍬. Залиш поле порожнім — ім’я придумаємо самі.',
+      adoptConfirm: 'Завести!',
+      renameTitle: 'Нове ім’я',
+      renameSub: 'Придумай коту нове ім’я (до 16 символів).',
+      renameSave: 'Зберегти',
+      defaultCatName: 'Молоко',
+      skinPick: 'Забарвлення кошеняти',
+      rarityBonus: 'Бонус рідкості: +{v}% до швидкості й солодощів, +{j}% до стрибка',
+      mergeTitle: 'Злиття кошенят',
+      mergeDesc: 'Натисни «Злити кошенят», обери рідкість і познач 6 кошенят цієї рідкості у списку — вони підсвітяться жовтою рамкою. Повторний клік знімає вибір. Коли набрано 6, натисни «Злити 6 → 1»: кошенята зникнуть, а замість них з’явиться одне кошеня наступної рідкості. Ім’я, забарвлення й талант нового кошеняти обираються випадково.',
+      mergeStart: 'Злити кошенят',
+      mergePickRarity: 'Обери рідкість кошенят, яких будеш зливати',
+      mergeNeedMore: 'Потрібно щонайменше 6 кошенят однієї рідкості',
+      mergeNeed6: 'потрібно 6',
+      mergeModeTitle: 'Злиття: {from} ×{need} → {to}',
+      mergeModeHint: 'Познач 6 кошенят цієї рідкості у списку нижче. Повторний клік знімає вибір.',
+      mergeSelected: 'Обрано: {n} / {need}',
+      mergeMax: 'Можна обрати лише 6 кошенят',
+      mergeBtn: 'Злити 6 → 1',
+      mergeDone: '✨ Злиття вдалося: «{name}» — {rarity} кошеня!',
+      delBtn: 'Видалити',
+      delTitle: 'Видалити кошеня?',
+      delSub: 'Кошеня «{name}» просто зникне. Солодощі та прокачка не повернуться.',
+      delOk: 'Видалити',
+      delDone: 'Кошеня «{name}» видалено',
+      delLast: 'Не можна видалити останнє кошеня',
+      hp4: '4 лапки'
+    },
+    name: {
+      errEmpty: 'Напиши ім’я — хоча б 2 літери',
+      errShort: 'Занадто коротко — потрібно хоча б 2 літери',
+      errBad: 'Таке ім’я не підійде — обери щось ввічливіше 🙂',
+      errChars: 'Можна використовувати літери, цифри, пробіл, дефіс і апостроф',
+      errLong: 'Занадто довге ім’я — максимум 16 символів',
+      nickTitle: 'Як тебе звати?',
+      nickSub: 'Придумай нік для рейтингу (2–16 символів). Потім його можна буде змінити.',
+      nickPlaceholder: 'Наприклад: КотоЛіт',
+      nickOk: 'Почати!',
+      nickEditTitle: 'Змінити нік',
+      nickEditSub: 'Новий нік для рейтингу (2–16 символів).',
+      nickEditOk: 'Зберегти',
+      privacy: 'Нік і рекорд потраплять до загального рейтингу й будуть видні всім. Не вказуй справжнє ім’я, прізвище чи інші особисті дані.'
+    },
+    board: {
+      title: 'Рейтинг',
+      sub: 'Загальний рейтинг гравців: топ-20 за дистанцією забігу. Нік і рекорд прив’язані до цього пристрою.',
+      empty: 'Поки ніхто не поставив рекорд — стань першим!',
+      loading: 'Завантажуємо рейтинг…',
+      error: 'Не вдалося завантажити рейтинг. Перевір інтернет і спробуй ще раз.',
+      retry: 'Оновити',
+      best: 'Твій найкращий результат',
+      runs: 'Забігів',
+      players: 'Гравців у рейтингу: {n}',
+      offline: 'Показано останній завантажений рейтинг',
+      changeNick: 'Змінити нік',
+      you: 'Це ти',
+      noBest: 'Ще немає рекорду',
+      localNote: 'Локальний режим: загальний рейтинг не підключено. Рекорд видно лише на цьому пристрої.',
+      localSub: 'Твій особистий рейтинг: рекорд зберігається лише на цьому пристрої й нікуди не надсилається.'
+    },
+    skins: {
+      title: 'Гардероб котика',
+      sub: 'Забарвлення активного котика: {pet}. Відкрито {own} із {all} забарвлень · зміна забарвлення коштує {cost} 🍬.',
+      apply: 'Одягнути',
+      applied: 'Одягнено',
+      change: 'Змінити · {cost} 🍬',
+      buy: 'Купити · {cost} 🍬',
+      poor: 'Потрібно ще {n} 🍬',
+      locked: 'Закрито',
+      unlockAch: 'Нагорода: {name}',
+      free: 'Безкоштовно'
+    },
+    acc: {
+      title: 'Аксесуари',
+      sub: 'Вбирай котика: на голову, шию й лапку можна вдягнути по одній речі. Частина оздоб продається за солодощі, частина — нагороди за досягнення.',
+      preview: 'Образ котика',
+      slot: { head: 'Голова', neck: 'Шия', paw: 'Лапка' },
+      equip: 'Вдягнути',
+      unequip: 'Зняти',
+      equipped: 'Вдягнено',
+      buy: 'Купити · {cost} 🍬',
+      poor: 'Потрібно ще {n} 🍬',
+      none: 'Поки порожньо',
+      needAch: 'Нагорода: {name}',
+      progress: 'Відкрито {own} із {all}',
+      got: 'Отримано'
+    },
+    over: {
+      title: 'Ой! Котик втомився й присів відпочити 🙀',
+      distLabel: 'Дистанція',
+      sweetsLabel: 'Зібрано солодощів',
+      xpLabel: 'Досвід кошеняти',
+      record: 'Новий рекорд! 🏆',
+      levelUp: 'Кошеня підросло! Тепер рівень {lvl} 🎉',
+      unlocked: 'Відкрито:',
+      again: 'Ще раз 🍰',
+      menu: 'У меню'
+    },
+    pause: {
+      title: 'Пауза',
+      sub: 'Котик присів відпочити й з’їсти цукерку 🍬',
+      resume: 'Продовжити',
+      restart: 'Почати заново',
+      menu: 'У меню'
+    },
+    common: { cancel: 'Скасувати' },
+    fx: { slip: 'Ой, слизько!', x2: '×2!', boing: 'Буп!', cloud: 'М’яка посадка!', bonus: 'Ваза із солодощами!', luck: '🍀 Пощастило!' },
+    rarity: { common: 'Звичайний', uncommon: 'Незвичайний', rare: 'Рідкісний', epic: 'Епічний', legendary: 'Легендарний' },
+    rotate: '📱 Поверни телефон горизонтально — так зручніше грати!',
+    mShort: 'м',
+    secShort: 'с',
+    walletTitle: 'Солодощі',
+    soundTitle: 'Звук',
+    langTitle: 'Мова'
+  },
+
+  be: {
+    brand: 'Кот і Тарцікі',
+    tagline: 'кандытарскі ранэр',
+    tabs: { home: 'Гульня', upgrades: 'Пракачка', pets: 'Пястунцы', skins: 'Скіны', accessories: 'Аксэсуары', board: 'Рэйтынг' },
+    tabsScroll: { prev: 'Прагортваць вакладкі налева', next: 'Прагортваць вакладкі направа' },
+    home: {
+      heroTitle: 'Бяжы па тарціках!',
+      heroSub: 'Шэры кот імчыцца кандытарскім сусветам. Пераскоквай прорвы, збірай прысмакі і расці свайго кацяняці.',
+      play: 'Гуляць 🍰',
+      best: 'Рэкорд',
+      controlsTitle: 'Кіраванне',
+      controlJump: 'Скачок',
+      controlJumpKeys: 'Прабел / ↑ / W / клік / тап',
+      controlPause: 'Паўза',
+      controlPauseKeys: 'P / Esc',
+      tipCollect: '🍬 Прысмакі — валюта для пракачкі і новых кацянят',
+      tipUpgrade: '🚀 Пракачка: хуткасць, магніт і множнік прысмакаў',
+      tipPets: '🐱 Заводзь кацянят: у кожнага свая рэдкасць, талент і афарбоўка',
+      tipCupcake: '🍰 Кексік дае ×2 прысмакаў на 15 секунд',
+      tipFurniture: '🪑 Крэсла — перашкода: пераскоч або заскоч зверху. Пад сталом можна прабегчы, а з крэсла побач са сталом — скакнуць на стол і забраць вазу з прысмакамі!',
+      tipPouf: '🛋️ Пуфік падкідвае коціка ўгору — «буп!»',
+      tipCloud: '☁️ Упаў з платформы — мінус лапка, але коцік адпачне ў аблоках цукровай ваты і вернецца',
+      levelLabel: 'Узровень кацяняці',
+      stageLabel: 'Стадыя',
+      xpShort: '{cur} / {need} доследу'
+    },
+    stages: { baby: 'Кацяня', teen: 'Падлетак', adult: 'Дарослы кот', legend: 'Кот-легенда' },
+    up: {
+      title: 'Пракачка кацяняці',
+      sub: 'Прысмакі ператвараюцца ў хуткасць, магніт, множнік прысмакаў і ўдачу. Пракачка ў кожнага кацяняці свая, а скачок залежыць ад таленту і рэдкасці!',
+      perCat: 'Пракачка гэтага кацяняці',
+      growth: 'Рост кацяняці',
+      xpToNext: '{cur} / {need} доследу да наступнага ўзроўню',
+      maxLevel: 'Максімальны ўзровень!',
+      speedName: 'Хуткасць',
+      speedDesc: 'Кот бяжыць хутчэй — і скача далей з разбегу.',
+      magnetName: 'Магніт для прысмакаў',
+      magnetDesc: 'Прысмакі прыцягваюцца да лапак з большай адлегласці.',
+      sweetName: 'Множнік прысмакаў',
+      sweetDesc: 'Кожны прысмак прыносіць трохі больш: +6% за ўзровень.',
+      luckName: 'Удача',
+      luckDesc: 'Ёсць шанс, што перашкода ці падзенне не забяруць лапку: +4% за ўзровень.',
+      chance: '{v}%',
+      now: 'Цяпер',
+      next: 'Пасля',
+      levelShort: 'Узр. {n} / {max}',
+      buy: 'Палепшыць · {cost} 🍬',
+      maxed: 'Максімум',
+      kmh: '{v} км/г',
+      mult: '×{v}',
+      radius: '{v} м'
+    },
+    stats: { speed: 'Хуткасць', jump: 'Скачок', luck: 'Прысмакі' },
+    pets: {
+      title: 'Мае кацяняты',
+      sub: 'Заводзь кацянят за прысмакі: у кожнага свой талент, рэдкасць і афарбоўка. Чым радзейшае кацяня, тым мацнейшы бонус.',
+      adoptTitle: 'Завесці кацяня',
+      adoptDesc: 'Ты выбіраеш імя і афарбоўку, а талент і рэдкасць выпадаюць выпадкова. Новае кацяня заўсёды каштуе 250 🍬.',
+      adopt: 'Завесці · {cost} 🍬',
+      poor: 'Патрэбна яшчэ {n} 🍬',
+      active: 'Бяжыць зараз',
+      choose: 'Выбраць',
+      rename: 'Імя',
+      skinsBtn: 'Скіны',
+      nameTitle: 'Як назавём кацяня?',
+      nameSub: 'Новы сябар абыдзецца ў {cost} 🍬. Пакінь поле пустым — імя прыдумаем самі.',
+      adoptConfirm: 'Завесці!',
+      renameTitle: 'Новае імя',
+      renameSub: 'Прыдумай кату новае імя (да 16 сімвалаў).',
+      renameSave: 'Захаваць',
+      defaultCatName: 'Малако',
+      skinPick: 'Афарбоўка кацяняці',
+      rarityBonus: 'Бонус рэдкасці: +{v}% да хуткасці і прысмакаў, +{j}% да скачка',
+      mergeTitle: 'Зліццё кацянят',
+      mergeDesc: 'Націсні «Зліць кацянят», выберы рэдкасць і адзнач 6 кацянят гэтай рэдкасці ў спісе — яны падсветляцца жоўтай рамкай. Паўторны клік здымае выбар. Калі набрана 6, націсні «Зліць 6 → 1»: кацяняты знікнуць, а замест іх з’явіцца адно кацяня наступнай рэдкасці. Імя, афарбоўка і талент новага кацяняці выбіраюцца выпадкова.',
+      mergeStart: 'Зліць кацянят',
+      mergePickRarity: 'Выберы рэдкасць кацянят, якіх будзеш зліваць',
+      mergeNeedMore: 'Трэба хаця б 6 кацянят адной рэдкасці',
+      mergeNeed6: 'трэба 6',
+      mergeModeTitle: 'Зліццё: {from} ×{need} → {to}',
+      mergeModeHint: 'Адзнач 6 кацянят гэтай рэдкасці ў спісе ніжэй. Паўторны клік здымае выбар.',
+      mergeSelected: 'Выбрана: {n} / {need}',
+      mergeMax: 'Можна выбраць толькі 6 кацянят',
+      mergeBtn: 'Зліць 6 → 1',
+      mergeDone: '✨ Зліццё ўдалося: «{name}» — {rarity} кацяня!',
+      delBtn: 'Выдаліць',
+      delTitle: 'Выдаліць кацяня?',
+      delSub: 'Кацяня «{name}» проста знікне. Прысмакі і пракачка не вернуцца.',
+      delOk: 'Выдаліць',
+      delDone: 'Кацяня «{name}» выдалена',
+      delLast: 'Нельга выдаліць апошняе кацяня',
+      hp4: '4 лапкі'
+    },
+    name: {
+      errEmpty: 'Напішы імя — хоць 2 літары',
+      errShort: 'Занадта каротка — трэба хоць 2 літары',
+      errBad: 'Такое імя не падыдзе — выберы штосьці ветлівейшае 🙂',
+      errChars: 'Можна выкарыстоўваць літары, лічбы, прабел, злучок і апостраф',
+      errLong: 'Занадта доўгае імя — максімум 16 сімвалаў',
+      nickTitle: 'Як цябе завуць?',
+      nickSub: 'Прыдумай нік для рэйтынгу (2–16 сімвалаў). Потым яго можна будзе змяніць.',
+      nickPlaceholder: 'Напрыклад: КотаЛёт',
+      nickOk: 'Пачаць!',
+      nickEditTitle: 'Змяніць нік',
+      nickEditSub: 'Новы нік для рэйтынгу (2–16 сімвалаў).',
+      nickEditOk: 'Захаваць',
+      privacy: 'Нік і рэкорд трапяць у агульны рэйтынг і будуць бачныя ўсім. Не ўказвай сапраўднае імя, прозвішча ці іншыя асабістыя дадзеныя.'
+    },
+    board: {
+      title: 'Рэйтынг',
+      sub: 'Агульны рэйтынг гульцоў: топ-20 па дыстанцыі забегу. Нік і рэкорд прывязаны да гэтай прылады.',
+      empty: 'Пакуль ніхто не паставіў рэкорд — стань першым!',
+      loading: 'Загружаем рэйтынг…',
+      error: 'Не ўдалося загрузіць рэйтынг. Правер інтэрнэт і паспрабуй яшчэ раз.',
+      retry: 'Абнавіць',
+      best: 'Твой лепшы вынік',
+      runs: 'Забегаў',
+      players: 'Гульцоў у рэйтынгу: {n}',
+      offline: 'Паказаны апошні загружаны рэйтынг',
+      changeNick: 'Змяніць нік',
+      you: 'Гэта ты',
+      noBest: 'Яшчэ няма рэкорду',
+      localNote: 'Лакальны рэжым: агульны рэйтынг не падключаны. Рэкорд бачны толькі на гэтай прыладзе.',
+      localSub: 'Твой асабісты рэйтынг: рэкорд захоўваецца толькі на гэтай прыладзе і нікуды не адпраўляецца.'
+    },
+    skins: {
+      title: 'Гардэроб коціка',
+      sub: 'Афарбоўка актыўнага коціка: {pet}. Адкрыта {own} з {all} афарбовак · змена афарбоўкі каштуе {cost} 🍬.',
+      apply: 'Апрануць',
+      applied: 'Апранута',
+      change: 'Змяніць · {cost} 🍬',
+      buy: 'Купіць · {cost} 🍬',
+      poor: 'Патрэбна яшчэ {n} 🍬',
+      locked: 'Зачынена',
+      unlockAch: 'Узнагарода: {name}',
+      free: 'Бясплатна'
+    },
+    acc: {
+      title: 'Аксэсуары',
+      sub: 'Апранай коціка: на галаву, шыю і лапку можна апрануць па адной рэчы. Частка ўпрыгожанняў прадаецца за прысмакі, частка — узнагароды за дасягненні.',
+      preview: 'Вобраз коціка',
+      slot: { head: 'Галава', neck: 'Шыя', paw: 'Лапка' },
+      equip: 'Апрануць',
+      unequip: 'Зняць',
+      equipped: 'Апранута',
+      buy: 'Купіць · {cost} 🍬',
+      poor: 'Патрэбна яшчэ {n} 🍬',
+      none: 'Пакуль пуста',
+      needAch: 'Узнагарода: {name}',
+      progress: 'Адкрыта {own} з {all}',
+      got: 'Атрымана'
+    },
+    over: {
+      title: 'Ой! Коцік стаміўся і прысеў адпачыць 🙀',
+      distLabel: 'Дыстанцыя',
+      sweetsLabel: 'Сабрана прысмакаў',
+      xpLabel: 'Дослед кацяняці',
+      record: 'Новы рэкорд! 🏆',
+      levelUp: 'Кацяня падрасло! Цяпер узровень {lvl} 🎉',
+      unlocked: 'Адкрыта:',
+      again: 'Яшчэ раз 🍰',
+      menu: 'У меню'
+    },
+    pause: {
+      title: 'Паўза',
+      sub: 'Коцік прысеў адпачыць і з’есці цукерку 🍬',
+      resume: 'Працягнуць',
+      restart: 'Пачаць занова',
+      menu: 'У меню'
+    },
+    common: { cancel: 'Скасаваць' },
+    fx: { slip: 'Ой, слізка!', x2: '×2!', boing: 'Буп!', cloud: 'Мяккая пасадка!', bonus: 'Ваза з прысмакамі!', luck: '🍀 Пашанцавала!' },
+    rarity: { common: 'Звычайны', uncommon: 'Незвычайны', rare: 'Рэдкі', epic: 'Эпічны', legendary: 'Легендарны' },
+    rotate: '📱 Павярні тэлефон гарызантальна — так зручней гуляць!',
+    mShort: 'м',
+    secShort: 'с',
+    walletTitle: 'Прысмакі',
+    soundTitle: 'Гук',
+    langTitle: 'Мова'
+  },
+
+  zh: {
+    brand: '猫咪与蛋糕',
+    tagline: '甜品跑酷',
+    tabs: { home: '游戏', upgrades: '升级', pets: '宠物', skins: '皮肤', accessories: '饰品', board: '排行榜' },
+    tabsScroll: { prev: '向左滚动标签页', next: '向右滚动标签页' },
+    home: {
+      heroTitle: '在蛋糕上奔跑吧！',
+      heroSub: '一只灰猫正飞驰在甜品宇宙中。跳过缺口，收集糖果，养大你的小猫。',
+      play: '开始游戏 🍰',
+      best: '最佳纪录',
+      controlsTitle: '操作说明',
+      controlJump: '跳跃',
+      controlJumpKeys: '空格 / ↑ / W / 点击 / 轻触',
+      controlPause: '暂停',
+      controlPauseKeys: 'P / Esc',
+      tipCollect: '🍬 糖果是升级和解锁新小猫的货币',
+      tipUpgrade: '🚀 升级：速度、磁铁和糖果倍率',
+      tipPets: '🐱 领养小猫：每只都有独特的稀有度、天赋和毛色',
+      tipCupcake: '🍰 纸杯蛋糕在 15 秒内让糖果 ×2',
+      tipFurniture: '🪑 椅子是障碍物：可以跳过或从上方落下。可以从桌子下面跑过，也可以踩着桌旁的椅子跳上桌子，拿走装满糖果的花瓶！',
+      tipPouf: '🛋️ 坐垫会把猫咪弹向空中——“咚！”',
+      tipCloud: '☁️ 掉下平台会失去一条命，但猫咪会在棉花糖云朵上休息一下再回来',
+      levelLabel: '小猫等级',
+      stageLabel: '成长阶段',
+      xpShort: '{cur} / {need} 经验'
+    },
+    stages: { baby: '幼猫', teen: '少年猫', adult: '成年猫', legend: '传奇猫' },
+    up: {
+      title: '小猫升级',
+      sub: '糖果会转化为速度、磁铁、糖果倍率和幸运。每只小猫的升级各自独立，而跳跃能力取决于天赋和稀有度！',
+      perCat: '当前小猫的升级',
+      growth: '小猫成长',
+      xpToNext: '{cur} / {need} 经验升至下一级',
+      maxLevel: '已达到最高等级！',
+      speedName: '速度',
+      speedDesc: '猫咪跑得更快，助跑跳得也更远。',
+      magnetName: '糖果磁铁',
+      magnetDesc: '糖果会从更远处被吸向猫爪。',
+      sweetName: '糖果倍率',
+      sweetDesc: '每个糖果都会多给一点：每级 +6%。',
+      luckName: '幸运',
+      luckDesc: '有几率在撞到障碍或掉落时不失去生命：每级 +4%。',
+      chance: '{v}%',
+      now: '当前',
+      next: '升级后',
+      levelShort: '等级 {n} / {max}',
+      buy: '升级 · {cost} 🍬',
+      maxed: '已满级',
+      kmh: '{v} 公里/时',
+      mult: '×{v}',
+      radius: '{v} 米'
+    },
+    stats: { speed: '速度', jump: '跳跃', luck: '糖果' },
+    pets: {
+      title: '我的小猫',
+      sub: '用糖果领养小猫：每只都有自己的天赋、稀有度和毛色。稀有度越高，加成越强。',
+      adoptTitle: '领养一只小猫',
+      adoptDesc: '名字和毛色由你选择，天赋和稀有度则随机抽取。新小猫固定需要 250 🍬。',
+      adopt: '领养 · {cost} 🍬',
+      poor: '还差 {n} 🍬',
+      active: '正在奔跑',
+      choose: '选择',
+      rename: '改名',
+      skinsBtn: '皮肤',
+      nameTitle: '给小猫起个名字吧？',
+      nameSub: '新朋友需要花费 {cost} 🍬。留空的话，我们会自动起名。',
+      adoptConfirm: '领养！',
+      renameTitle: '新名字',
+      renameSub: '给猫咪起个新名字（最多 16 个字符）。',
+      renameSave: '保存',
+      defaultCatName: '牛奶',
+      skinPick: '小猫毛色',
+      rarityBonus: '稀有度加成：速度和糖果 +{v}%，跳跃 +{j}%',
+      mergeTitle: '小猫融合',
+      mergeDesc: '点击「融合小猫」，选择稀有度，并在列表中挑选 6 只该稀有度的小猫——它们会亮起粗黄色边框。再次点击可取消选择。选满 6 只后，点击「融合 6 → 1」：这 6 只小猫会消失，变成一只更高稀有度的小猫。新小猫的名字、毛色和天赋都是随机的。',
+      mergeStart: '融合小猫',
+      mergePickRarity: '选择要融合的小猫稀有度',
+      mergeNeedMore: '至少需要 6 只同一稀有度的小猫',
+      mergeNeed6: '需要 6 只',
+      mergeModeTitle: '融合：{from} ×{need} → {to}',
+      mergeModeHint: '在下方列表中选择 6 只该稀有度的小猫。再次点击可取消选择。',
+      mergeSelected: '已选：{n} / {need}',
+      mergeMax: '最多只能选择 6 只小猫',
+      mergeBtn: '融合 6 → 1',
+      mergeDone: '✨ 融合成功：「{name}」——{rarity}小猫！',
+      delBtn: '删除',
+      delTitle: '删除这只小猫？',
+      delSub: '小猫「{name}」会直接消失，糖果和升级不会返还。',
+      delOk: '删除',
+      delDone: '小猫「{name}」已删除',
+      delLast: '不能删除最后一只小猫',
+      hp4: '4 条命'
+    },
+    name: {
+      errEmpty: '请输入名字——至少 2 个字符',
+      errShort: '太短了——至少需要 2 个字符',
+      errBad: '这个名字不太合适——请换一个更友善的 🙂',
+      errChars: '可以使用文字、数字、空格、连字符和撇号',
+      errLong: '名字太长了——最多 16 个字符',
+      nickTitle: '你叫什么名字？',
+      nickSub: '为排行榜起个昵称（2–16 个字符），之后可以修改。',
+      nickPlaceholder: '例如：猫咪飞飞',
+      nickOk: '开始！',
+      nickEditTitle: '修改昵称',
+      nickEditSub: '新的排行榜昵称（2–16 个字符）。',
+      nickEditOk: '保存',
+      privacy: '昵称和纪录会显示在公共排行榜上，所有人都能看到。请不要填写真实姓名或其他个人信息。'
+    },
+    board: {
+      title: '排行榜',
+      sub: '全球玩家排行榜：按单局距离排名前 20。昵称和纪录与本设备绑定。',
+      empty: '还没有人创下纪录——来当第一名吧！',
+      loading: '正在加载排行榜…',
+      error: '无法加载排行榜。请检查网络连接后再试一次。',
+      retry: '刷新',
+      best: '你的最佳成绩',
+      runs: '局数',
+      players: '排行榜玩家数：{n}',
+      offline: '显示的是上次加载的排行榜',
+      changeNick: '修改昵称',
+      you: '这是你',
+      noBest: '还没有纪录',
+      localNote: '本地模式：未连接全球排行榜。你的纪录只在本设备可见。',
+      localSub: '你的个人排行榜：纪录只保存在本设备上，不会发送到任何地方。'
+    },
+    skins: {
+      title: '猫咪衣柜',
+      sub: '当前猫咪的毛色：{pet}。已解锁 {own}/{all} 种毛色 · 更换毛色需要 {cost} 🍬。',
+      apply: '穿上',
+      applied: '已穿上',
+      change: '更换 · {cost} 🍬',
+      buy: '购买 · {cost} 🍬',
+      poor: '还差 {n} 🍬',
+      locked: '未解锁',
+      unlockAch: '奖励：{name}',
+      free: '免费'
+    },
+    acc: {
+      title: '饰品',
+      sub: '打扮你的猫咪：头部、脖子和爪子各可以戴一件物品。有些饰品用糖果购买，有些则是成就奖励。',
+      preview: '猫咪造型',
+      slot: { head: '头部', neck: '脖子', paw: '爪子' },
+      equip: '戴上',
+      unequip: '取下',
+      equipped: '已戴上',
+      buy: '购买 · {cost} 🍬',
+      poor: '还差 {n} 🍬',
+      none: '暂时没有',
+      needAch: '奖励：{name}',
+      progress: '已解锁 {own}/{all}',
+      got: '已获得'
+    },
+    over: {
+      title: '哎呀！猫咪累了，坐下来休息一下 🙀',
+      distLabel: '距离',
+      sweetsLabel: '收集的糖果',
+      xpLabel: '小猫经验',
+      record: '新纪录！🏆',
+      levelUp: '小猫长大了！现在是 {lvl} 级 🎉',
+      unlocked: '已解锁：',
+      again: '再来一局 🍰',
+      menu: '返回菜单'
+    },
+    pause: {
+      title: '暂停',
+      sub: '猫咪坐下来休息，吃颗糖 🍬',
+      resume: '继续',
+      restart: '重新开始',
+      menu: '返回菜单'
+    },
+    common: { cancel: '取消' },
+    fx: { slip: '哎呀，好滑！', x2: '×2！', boing: '咚！', cloud: '软着陆！', bonus: '一花瓶糖果！', luck: '🍀 真幸运！' },
+    rarity: { common: '普通', uncommon: '精良', rare: '稀有', epic: '史诗', legendary: '传说' },
+    rotate: '📱 把手机横过来——这样玩更舒服！',
+    mShort: '米',
+    secShort: '秒',
+    walletTitle: '糖果',
+    soundTitle: '声音',
+    langTitle: '语言'
+  },
+
+  de: {
+    brand: 'Katze & Torten',
+    tagline: 'Konditorei-Runner',
+    tabs: { home: 'Spielen', upgrades: 'Upgrades', pets: 'Katzen', skins: 'Felle', accessories: 'Accessoires', board: 'Rangliste' },
+    tabsScroll: { prev: 'Tabs nach links scrollen', next: 'Tabs nach rechts scrollen' },
+    home: {
+      heroTitle: 'Lauf über die Torten!',
+      heroSub: 'Eine graue Katze flitzt durch ein Konditorei-Universum. Spring über Lücken, sammle Süßigkeiten und zieh dein Kätzchen groß.',
+      play: 'Spielen 🍰',
+      best: 'Rekord',
+      controlsTitle: 'Steuerung',
+      controlJump: 'Springen',
+      controlJumpKeys: 'Leertaste / ↑ / W / Klick / Tippen',
+      controlPause: 'Pause',
+      controlPauseKeys: 'P / Esc',
+      tipCollect: '🍬 Süßigkeiten sind Währung für Upgrades und neue Kätzchen',
+      tipUpgrade: '🚀 Upgrades: Tempo, Magnet und Süßigkeiten-Multiplikator',
+      tipPets: '🐱 Hol dir Kätzchen: jedes hat eigene Seltenheit, Talent und Fellfarbe',
+      tipCupcake: '🍰 Ein Cupcake gibt 15 Sekunden lang ×2 Süßigkeiten',
+      tipFurniture: '🪑 Ein Stuhl ist ein Hindernis: Spring darüber oder lande oben. Unter dem Tisch kannst du durchlaufen, und vom Stuhl neben dem Tisch springst du auf den Tisch und schnappst dir die Vase voller Süßigkeiten!',
+      tipPouf: '🛋️ Der Sitzsack katapultiert die Katze nach oben – „Boing!“',
+      tipCloud: '☁️ Von einer Plattform gefallen – ein Leben weniger, aber die Katze ruht sich in Zuckerwattwolken aus und kommt zurück',
+      levelLabel: 'Kätzchen-Level',
+      stageLabel: 'Stufe',
+      xpShort: '{cur} / {need} EP'
+    },
+    stages: { baby: 'Kätzchen', teen: 'Teenager', adult: 'Erwachsene Katze', legend: 'Legendenkatze' },
+    up: {
+      title: 'Kätzchen-Upgrades',
+      sub: 'Süßigkeiten werden zu Tempo, Magnet, Süßigkeiten-Multiplikator und Glück. Jedes Kätzchen hat eigene Upgrades, und das Springen hängt von Talent und Seltenheit ab!',
+      perCat: 'Upgrades dieses Kätzchens',
+      growth: 'Kätzchen-Wachstum',
+      xpToNext: '{cur} / {need} EP bis zum nächsten Level',
+      maxLevel: 'Maximales Level!',
+      speedName: 'Tempo',
+      speedDesc: 'Die Katze rennt schneller – und springt mit Anlauf weiter.',
+      magnetName: 'Süßigkeiten-Magnet',
+      magnetDesc: 'Süßigkeiten werden aus größerer Entfernung zu den Pfoten gezogen.',
+      sweetName: 'Süßigkeiten-Multiplikator',
+      sweetDesc: 'Jede Süßigkeit bringt etwas mehr: +6 % pro Level.',
+      luckName: 'Glück',
+      luckDesc: 'Es besteht die Chance, dass ein Hindernis oder Sturz kein Leben kostet: +4 % pro Level.',
+      chance: '{v} %',
+      now: 'Jetzt',
+      next: 'Danach',
+      levelShort: 'Lv. {n} / {max}',
+      buy: 'Verbessern · {cost} 🍬',
+      maxed: 'Maximal',
+      kmh: '{v} km/h',
+      mult: '×{v}',
+      radius: '{v} m'
+    },
+    stats: { speed: 'Tempo', jump: 'Sprung', luck: 'Süßigkeiten' },
+    pets: {
+      title: 'Meine Kätzchen',
+      sub: 'Hol dir Kätzchen für Süßigkeiten: jedes hat eigenes Talent, eigene Seltenheit und Fellfarbe. Je seltener, desto stärker der Bonus.',
+      adoptTitle: 'Kätzchen adoptieren',
+      adoptDesc: 'Name und Fellfarbe wählst du, Talent und Seltenheit werden zufällig gewürfelt. Ein neues Kätzchen kostet immer 250 🍬.',
+      adopt: 'Adoptieren · {cost} 🍬',
+      poor: 'Es fehlen noch {n} 🍬',
+      active: 'Läuft gerade',
+      choose: 'Wählen',
+      rename: 'Name',
+      skinsBtn: 'Felle',
+      nameTitle: 'Wie soll das Kätzchen heißen?',
+      nameSub: 'Der neue Freund kostet {cost} 🍬. Lass das Feld leer – wir denken uns einen Namen aus.',
+      adoptConfirm: 'Adoptieren!',
+      renameTitle: 'Neuer Name',
+      renameSub: 'Denk dir einen neuen Namen für deine Katze aus (bis zu 16 Zeichen).',
+      renameSave: 'Speichern',
+      defaultCatName: 'Milch',
+      skinPick: 'Fellfarbe des Kätzchens',
+      rarityBonus: 'Seltenheitsbonus: +{v} % Tempo und Süßigkeiten, +{j} % Sprung',
+      mergeTitle: 'Kätzchen-Fusion',
+      mergeDesc: 'Drücke „Kätzchen fusionieren“, wähle eine Seltenheit und markiere 6 Kätzchen dieser Seltenheit in der Liste – sie leuchten mit einem dicken gelben Rahmen auf. Ein erneuter Klick hebt die Auswahl auf. Bei 6 markierten drückst du „6 → 1 fusionieren“: Die Kätzchen verschwinden und stattdessen erscheint ein Kätzchen der nächsten Seltenheit. Name, Fellfarbe und Talent des neuen Kätzchens sind zufällig.',
+      mergeStart: 'Kätzchen fusionieren',
+      mergePickRarity: 'Wähle die Seltenheit der Kätzchen, die du fusionierst',
+      mergeNeedMore: 'Du brauchst mindestens 6 Kätzchen derselben Seltenheit',
+      mergeNeed6: '6 nötig',
+      mergeModeTitle: 'Fusion: {from} ×{need} → {to}',
+      mergeModeHint: 'Markiere 6 Kätzchen dieser Seltenheit in der Liste unten. Ein erneuter Klick hebt die Auswahl auf.',
+      mergeSelected: 'Ausgewählt: {n} / {need}',
+      mergeMax: 'Du kannst nur 6 Kätzchen auswählen',
+      mergeBtn: '6 → 1 fusionieren',
+      mergeDone: '✨ Fusion gelungen: „{name}“ – ein {rarity}-Kätzchen!',
+      delBtn: 'Löschen',
+      delTitle: 'Kätzchen löschen?',
+      delSub: '„{name}“ verschwindet einfach. Süßigkeiten und Upgrades werden nicht erstattet.',
+      delOk: 'Löschen',
+      delDone: '„{name}“ wurde gelöscht',
+      delLast: 'Das letzte Kätzchen kann nicht gelöscht werden',
+      hp4: '4 Pfoten'
+    },
+    name: {
+      errEmpty: 'Gib einen Namen ein – mindestens 2 Buchstaben',
+      errShort: 'Zu kurz – mindestens 2 Buchstaben',
+      errBad: 'Dieser Name passt nicht – bitte wähle etwas Freundlicheres 🙂',
+      errChars: 'Erlaubt sind Buchstaben, Zahlen, Leerzeichen, Bindestrich und Apostroph',
+      errLong: 'Zu lang – höchstens 16 Zeichen',
+      nickTitle: 'Wie heißt du?',
+      nickSub: 'Denk dir einen Spitznamen für die Rangliste aus (2–16 Zeichen). Du kannst ihn später ändern.',
+      nickPlaceholder: 'z. B. Samtpfote',
+      nickOk: 'Los geht’s!',
+      nickEditTitle: 'Spitznamen ändern',
+      nickEditSub: 'Neuer Spitzname für die Rangliste (2–16 Zeichen).',
+      nickEditOk: 'Speichern',
+      privacy: 'Spitzname und Rekord landen in der öffentlichen Rangliste und sind für alle sichtbar. Gib keinen echten Namen oder andere persönliche Daten an.'
+    },
+    board: {
+      title: 'Rangliste',
+      sub: 'Globale Rangliste: Top 20 nach Laufdistanz. Spitzname und Rekord sind an dieses Gerät gebunden.',
+      empty: 'Noch hat niemand einen Rekord aufgestellt – werde der Erste!',
+      loading: 'Rangliste wird geladen …',
+      error: 'Rangliste konnte nicht geladen werden. Prüfe die Internetverbindung und versuche es erneut.',
+      retry: 'Aktualisieren',
+      best: 'Dein bestes Ergebnis',
+      runs: 'Läufe',
+      players: 'Spieler in der Rangliste: {n}',
+      offline: 'Zuletzt geladene Rangliste wird angezeigt',
+      changeNick: 'Spitznamen ändern',
+      you: 'Das bist du',
+      noBest: 'Noch kein Rekord',
+      localNote: 'Lokaler Modus: Die globale Rangliste ist nicht verbunden. Dein Rekord ist nur auf diesem Gerät sichtbar.',
+      localSub: 'Deine persönliche Rangliste: Der Rekord wird nur auf diesem Gerät gespeichert und nirgendwohin gesendet.'
+    },
+    skins: {
+      title: 'Katzen-Garderobe',
+      sub: 'Fell der aktiven Katze: {pet}. {own} von {all} Fellen freigeschaltet · Fellwechsel kostet {cost} 🍬.',
+      apply: 'Anlegen',
+      applied: 'Angelegt',
+      change: 'Wechseln · {cost} 🍬',
+      buy: 'Kaufen · {cost} 🍬',
+      poor: 'Es fehlen noch {n} 🍬',
+      locked: 'Gesperrt',
+      unlockAch: 'Belohnung: {name}',
+      free: 'Kostenlos'
+    },
+    acc: {
+      title: 'Accessoires',
+      sub: 'Zieh deine Katze an: Je ein Teil für Kopf, Hals und Pfote. Manche Schmuckstücke kosten Süßigkeiten, andere sind Belohnungen für Erfolge.',
+      preview: 'Katzen-Look',
+      slot: { head: 'Kopf', neck: 'Hals', paw: 'Pfote' },
+      equip: 'Anlegen',
+      unequip: 'Ablegen',
+      equipped: 'Angelegt',
+      buy: 'Kaufen · {cost} 🍬',
+      poor: 'Es fehlen noch {n} 🍬',
+      none: 'Noch leer',
+      needAch: 'Belohnung: {name}',
+      progress: '{own} von {all} freigeschaltet',
+      got: 'Erhalten'
+    },
+    over: {
+      title: 'Ups! Die Katze ist müde und hat sich zum Ausruhen hingesetzt 🙀',
+      distLabel: 'Distanz',
+      sweetsLabel: 'Gesammelte Süßigkeiten',
+      xpLabel: 'Kätzchen-EP',
+      record: 'Neuer Rekord! 🏆',
+      levelUp: 'Dein Kätzchen ist gewachsen! Jetzt Level {lvl} 🎉',
+      unlocked: 'Freigeschaltet:',
+      again: 'Nochmal 🍰',
+      menu: 'Zum Menü'
+    },
+    pause: {
+      title: 'Pause',
+      sub: 'Die Katze hat sich zum Naschen hingesetzt 🍬',
+      resume: 'Weiter',
+      restart: 'Neu starten',
+      menu: 'Zum Menü'
+    },
+    common: { cancel: 'Abbrechen' },
+    fx: { slip: 'Ups, rutschig!', x2: '×2!', boing: 'Boing!', cloud: 'Sanfte Landung!', bonus: 'Vase voller Süßigkeiten!', luck: '🍀 Glück gehabt!' },
+    rarity: { common: 'Gewöhnlich', uncommon: 'Ungewöhnlich', rare: 'Selten', epic: 'Episch', legendary: 'Legendär' },
+    rotate: '📱 Dreh dein Handy quer – so spielt es sich besser!',
+    mShort: 'm',
+    secShort: 's',
+    walletTitle: 'Süßigkeiten',
+    soundTitle: 'Ton',
+    langTitle: 'Sprache'
   }
 };
 
@@ -546,68 +1273,68 @@ const SKINS = {
   grey: {
     pattern: 'tabby', fur: '#8e97a8', furDark: '#737d92', stripe: '#5b6478', belly: '#e8ebf1', muzzle: '#f3f5f9',
     ear: '#f4a6b8', eye: '#2e2545', nose: '#f28ba5', outline: '#3b2f4a', whisker: '#ffffff',
-    name: { ru: 'Серый полосатый', en: 'Grey Tabby', es: 'Atigrado gris' }
+    name: { ru: 'Серый полосатый', en: 'Grey Tabby', es: 'Atigrado gris', uk: 'Сірий смугастий', be: 'Шэры паласаты', zh: '灰色虎斑', de: 'Grauer Tiger' }
   },
   ginger: {
     pattern: 'tabby', fur: '#f2a65a', furDark: '#dc8a3e', stripe: '#c26a24', belly: '#fff1dc', muzzle: '#fff6e8',
     ear: '#f7b2b2', eye: '#3a2a1f', nose: '#e87a90', outline: '#4a2f26', whisker: '#ffffff',
-    name: { ru: 'Рыжик', en: 'Ginger', es: 'Naranja' }
+    name: { ru: 'Рыжик', en: 'Ginger', es: 'Naranja', uk: 'Рудий', be: 'Руды', zh: '小橘', de: 'Rotschopf' }
   },
   white: {
     pattern: 'solid', fur: '#f8f4ee', furDark: '#e3dccf', stripe: '#ddd3c4', belly: '#ffffff', muzzle: '#ffffff',
     ear: '#f7b6c2', eye: '#4d8fd6', nose: '#f28ba5', outline: '#5a5368', whisker: '#cfc4b6', tailTipCol: '#ffffff',
-    name: { ru: 'Молоко', en: 'Milky', es: 'Leche' }
+    name: { ru: 'Молоко', en: 'Milky', es: 'Leche', uk: 'Молоко', be: 'Малако', zh: '牛奶', de: 'Milch' }
   },
   night: {
     pattern: 'solid', fur: '#47445f', furDark: '#35324a', stripe: '#2b283c', belly: '#f6f2ea', muzzle: '#faf7f1',
     ear: '#e98aa7', eye: '#f4c84a', nose: '#f28ba5', outline: '#231f33', whisker: '#ffffff',
-    name: { ru: 'Ночка', en: 'Midnight', es: 'Medianoche' }
+    name: { ru: 'Ночка', en: 'Midnight', es: 'Medianoche', uk: 'Нічка', be: 'Ночка', zh: '小夜', de: 'Mitternacht' }
   },
   siamese: {
     pattern: 'points', fur: '#f0dfc0', furDark: '#7a5a40', stripe: '#7a5a40', belly: '#fff6e5', muzzle: '#fff6e5',
     ear: '#d9a3a3', earOuter: '#6f4f38', eye: '#4d8fd6', nose: '#7a5540', outline: '#4a3828', whisker: '#ffffff',
     tailCol: '#6f4f38', tailTipCol: null, sockCol: '#6f4f38',
-    name: { ru: 'Сиам', en: 'Siamese', es: 'Siamés' }
+    name: { ru: 'Сиам', en: 'Siamese', es: 'Siamés', uk: 'Сіам', be: 'Сіям', zh: '暹罗', de: 'Siamkatze' }
   },
   pink: {
     pattern: 'tabby', fur: '#f6a8c6', furDark: '#e681aa', stripe: '#d96a95', belly: '#fff0f6', muzzle: '#fff4f9',
     ear: '#ffe0ec', eye: '#5a2a4a', nose: '#d94f82', outline: '#4a2a3a', whisker: '#ffffff',
-    name: { ru: 'Клубничка', en: 'Berry', es: 'Fresita' }
+    name: { ru: 'Клубничка', en: 'Berry', es: 'Fresita', uk: 'Полуничка', be: 'Палонічка', zh: '草莓', de: 'Erdbeerchen' }
   },
   tuxedo: {
     pattern: 'tuxedo', blaze: true, fur: '#363346', furDark: '#2a2739', stripe: '#201d2e', belly: '#ffffff', muzzle: '#ffffff',
     ear: '#f2a0b8', eye: '#7ad1c2', nose: '#f28ba5', outline: '#1a1726', whisker: '#ffffff',
-    name: { ru: 'Смокинг', en: 'Tuxedo', es: 'Esmoquin' }
+    name: { ru: 'Смокинг', en: 'Tuxedo', es: 'Esmoquin', uk: 'Смокінг', be: 'Смокінг', zh: '燕尾服', de: 'Smoking' }
   },
   choco: {
     pattern: 'socks', fur: '#9a6a48', furDark: '#80543a', stripe: '#663f29', belly: '#f7e6d4', muzzle: '#f9ecdd',
     ear: '#f2a6a0', eye: '#e2a33c', nose: '#f28ba5', outline: '#38241b', whisker: '#fff4e6',
-    name: { ru: 'Шоколадка', en: 'Choco', es: 'Chocolatito' }
+    name: { ru: 'Шоколадка', en: 'Choco', es: 'Chocolatito', uk: 'Шоколадка', be: 'Шакаладка', zh: '巧克力', de: 'Schoki' }
   },
   peach: {
     pattern: 'socks', fur: '#ffc4a4', furDark: '#f2a986', stripe: '#e08965', belly: '#fff5ed', muzzle: '#fffaf6',
     ear: '#ffd2dc', eye: '#6a3a2a', nose: '#f27f9e', outline: '#4a3028', whisker: '#ffffff',
-    name: { ru: 'Персик', en: 'Peach', es: 'Melocotón' }
+    name: { ru: 'Персик', en: 'Peach', es: 'Melocotón', uk: 'Персик', be: 'Персік', zh: '蜜桃', de: 'Pfirsich' }
   },
   lemon: {
     pattern: 'tabby', fur: '#ffe28c', furDark: '#f4c962', stripe: '#dbaa3e', belly: '#fffbea', muzzle: '#fffdf4',
     ear: '#ffb6c5', eye: '#5a3a1a', nose: '#f28ba5', outline: '#4a3820', whisker: '#ffffff',
-    name: { ru: 'Лимончик', en: 'Sunny', es: 'Limoncito' }
+    name: { ru: 'Лимончик', en: 'Sunny', es: 'Limoncito', uk: 'Лимончик', be: 'Лімончык', zh: '小柠檬', de: 'Zitronchen' }
   },
   mint: {
     pattern: 'tabby', fur: '#a2e8d6', furDark: '#80d2be', stripe: '#59b8a3', belly: '#f2fffb', muzzle: '#f7fffc',
     ear: '#ffc2d4', eye: '#2c5a55', nose: '#f28ba5', outline: '#2c4a48', whisker: '#ffffff',
-    name: { ru: 'Мятка', en: 'Minty', es: 'Menta' }
+    name: { ru: 'Мятка', en: 'Minty', es: 'Menta', uk: 'М’ятка', be: 'Мятка', zh: '薄荷', de: 'Minzchen' }
   },
   lavender: {
     pattern: 'tabby', fur: '#c6b3f2', furDark: '#a891e0', stripe: '#8c72cc', belly: '#f5efff', muzzle: '#faf7ff',
     ear: '#ffc2dc', eye: '#4a2f7a', nose: '#e77fa3', outline: '#3a2c5a', whisker: '#ffffff',
-    name: { ru: 'Лаванда', en: 'Lavender', es: 'Lavanda' }
+    name: { ru: 'Лаванда', en: 'Lavender', es: 'Lavanda', uk: 'Лаванда', be: 'Лаванда', zh: '薰衣草', de: 'Lavendel' }
   },
   blue: {
     pattern: 'solid', fur: '#94a7c9', furDark: '#7b8fb5', stripe: '#6b80a8', belly: '#c3d2ea', muzzle: '#cfdcf0',
     ear: '#e8a9bd', eye: '#e3a33a', nose: '#e0859d', outline: '#2c3650', whisker: '#ffffff', tailTipCol: '#c3d2ea',
-    name: { ru: 'Дымок', en: 'Smoky', es: 'Humito' }
+    name: { ru: 'Дымок', en: 'Smoky', es: 'Humito', uk: 'Димок', be: 'Дымок', zh: '小烟', de: 'Wölkchen' }
   },
   calico: {
     pattern: 'patches', fur: '#fbf6ee', furDark: '#e3dccf', stripe: '#d9cbb8', belly: '#ffffff', muzzle: '#ffffff',
@@ -619,7 +1346,7 @@ const SKINS = {
       { part: 'head', x: 0.58, y: -0.62, rx: 0.34, ry: 0.30, color: '#4a4358' },
       { part: 'head', x: -0.92, y: 0.12, rx: 0.22, ry: 0.34, color: '#f2a65a' }
     ],
-    name: { ru: 'Калико', en: 'Calico', es: 'Calicó' }
+    name: { ru: 'Калико', en: 'Calico', es: 'Calicó', uk: 'Калико', be: 'Каліко', zh: '三花', de: 'Glückskatze' }
   },
   cow: {
     pattern: 'patches', fur: '#fbfaf6', furDark: '#dcd8d0', stripe: '#c9c2b8', belly: '#ffffff', muzzle: '#ffffff',
@@ -630,7 +1357,7 @@ const SKINS = {
       { part: 'head', x: 0.44, y: -0.66, rx: 0.44, ry: 0.34, color: '#3a3648' },
       { part: 'head', x: -0.92, y: 0.04, rx: 0.24, ry: 0.38, color: '#3a3648' }
     ],
-    name: { ru: 'Коровка', en: 'Moo', es: 'Vaquita' }
+    name: { ru: 'Коровка', en: 'Moo', es: 'Vaquita', uk: 'Корівка', be: 'Кароўка', zh: '奶牛', de: 'Muhchen' }
   },
   tortie: {
     pattern: 'patches', fur: '#4f3f3d', furDark: '#3b2d2c', stripe: '#33282a', belly: '#e9cfae', muzzle: '#f0d6b6',
@@ -641,17 +1368,17 @@ const SKINS = {
       { part: 'head', x: -0.52, y: -0.62, rx: 0.40, ry: 0.36, color: '#cf8246' },
       { part: 'head', x: 0.66, y: -0.56, rx: 0.32, ry: 0.28, color: '#d9a05e' }
     ],
-    name: { ru: 'Черепашка', en: 'Tortie', es: 'Carey' }
+    name: { ru: 'Черепашка', en: 'Tortie', es: 'Carey', uk: 'Черепашка', be: 'Чарапашка', zh: '玳瑁', de: 'Schildpatt' }
   },
   socks: {
     pattern: 'socks', fur: '#6c7a8f', furDark: '#57647a', stripe: '#4b576b', belly: '#ffffff', muzzle: '#ffffff',
     ear: '#f2a9bc', eye: '#59c39a', nose: '#f28ba5', outline: '#2b3346', whisker: '#ffffff',
-    name: { ru: 'Носочка', en: 'Socks', es: 'Calcetines' }
+    name: { ru: 'Носочка', en: 'Socks', es: 'Calcetines', uk: 'Носочок', be: 'Насочкі', zh: '白袜', de: 'Söckchen' }
   },
   cream: {
     pattern: 'socks', fur: '#f6e3c2', furDark: '#e3c79a', stripe: '#d9b884', belly: '#fffaf0', muzzle: '#fffaf0',
     ear: '#ffc4d0', eye: '#5a6fb5', nose: '#f28ba5', outline: '#5a4330', whisker: '#ffffff',
-    name: { ru: 'Сливочка', en: 'Cream', es: 'Nata' }
+    name: { ru: 'Сливочка', en: 'Cream', es: 'Nata', uk: 'Вершочки', be: 'Вяршочкі', zh: '奶油', de: 'Sahne' }
   }
 };
 
@@ -669,96 +1396,120 @@ SKIN_ORDER.forEach(id => { SKINS[id].unlock = SKIN_UNLOCK[id] || 'free'; });
 
 /* Достижения: открывают окрасы и аксессуары */
 const ACHIEVEMENTS = {
-  run1000: { icon: '🏃', name: { ru: 'Первая тысяча', en: 'First Thousand', es: 'Primer millar' }, desc: { ru: 'Пробежать 1000 м в одном забеге', en: 'Run 1000 m in a single run', es: 'Correr 1000 m en una sola carrera' } },
-  run1500: { icon: '🏅', name: { ru: 'Полторы тысячи', en: 'Fifteen Hundred', es: 'Mil quinientos' }, desc: { ru: 'Пробежать 1500 м в одном забеге', en: 'Run 1500 m in a single run', es: 'Correr 1500 m en una sola carrera' } },
-  run2000: { icon: '🚀', name: { ru: 'Две тысячи', en: 'Two Thousand', es: 'Dos millares' }, desc: { ru: 'Пробежать 2000 м в одном забеге', en: 'Run 2000 m in a single run', es: 'Correr 2000 m en una sola carrera' } },
-  run3000: { icon: '🔥', name: { ru: 'Три тысячи', en: 'Three Thousand', es: 'Tres millares' }, desc: { ru: 'Пробежать 3000 м в одном забеге', en: 'Run 3000 m in a single run', es: 'Correr 3000 m en una sola carrera' } },
-  sweets300: { icon: '🍭', name: { ru: 'Сладкоежка', en: 'Sweet Tooth', es: 'Goloso' }, desc: { ru: 'Собрать 300 сладостей за один забег', en: 'Collect 300 sweets in a single run', es: 'Recoger 300 dulces en una sola carrera' } },
-  sweets500: { icon: '🍬', name: { ru: 'Сладкий рекорд', en: 'Sweet Record', es: 'Récord dulce' }, desc: { ru: 'Собрать 500 сладостей за один забег', en: 'Collect 500 sweets in a single run', es: 'Recoger 500 dulces en una sola carrera' } },
-  top3: { icon: '🏆', name: { ru: 'Бронзовый пьедестал', en: 'Podium Finish', es: 'Podio' }, desc: { ru: 'Войти в топ-3 мирового рейтинга', en: 'Reach the global top 3', es: 'Entrar en el top 3 mundial' } },
-  top1: { icon: '🥇', name: { ru: 'Чемпион', en: 'Champion', es: 'Campeón' }, desc: { ru: 'Занять 1-е место в мировом рейтинге', en: 'Take 1st place in the global rating', es: 'Lograr el 1.er puesto en la clasificación mundial' } }
+  run1000: { icon: '🏃', name: { ru: 'Первая тысяча', en: 'First Thousand', es: 'Primer millar', uk: 'Перша тисяча', be: 'Першая тысяча', zh: '第一个一千米', de: 'Erste Tausend' }, desc: { ru: 'Пробежать 1000 м в одном забеге', en: 'Run 1000 m in a single run', es: 'Correr 1000 m en una sola carrera', uk: 'Пробігти 1000 м за один забіг', be: 'Прабегчы 1000 м за адзін забег', zh: '单局跑完 1000 米', de: '1000 m in einem Lauf schaffen' } },
+  run1500: { icon: '🏅', name: { ru: 'Полторы тысячи', en: 'Fifteen Hundred', es: 'Mil quinientos', uk: 'Півтори тисячі', be: 'Паўтары тысячы', zh: '一千五百米', de: 'Anderthalb Tausend' }, desc: { ru: 'Пробежать 1500 м в одном забеге', en: 'Run 1500 m in a single run', es: 'Correr 1500 m en una sola carrera', uk: 'Пробігти 1500 м за один забіг', be: 'Прабегчы 1500 м за адзін забег', zh: '单局跑完 1500 米', de: '1500 m in einem Lauf schaffen' } },
+  run2000: { icon: '🚀', name: { ru: 'Две тысячи', en: 'Two Thousand', es: 'Dos millares', uk: 'Дві тисячі', be: 'Дзве тысячы', zh: '两千米', de: 'Zweitausend' }, desc: { ru: 'Пробежать 2000 м в одном забеге', en: 'Run 2000 m in a single run', es: 'Correr 2000 m en una sola carrera', uk: 'Пробігти 2000 м за один забіг', be: 'Прабегчы 2000 м за адзін забег', zh: '单局跑完 2000 米', de: '2000 m in einem Lauf schaffen' } },
+  run3000: { icon: '🔥', name: { ru: 'Три тысячи', en: 'Three Thousand', es: 'Tres millares', uk: 'Три тисячі', be: 'Тры тысячы', zh: '三千米', de: 'Dreitausend' }, desc: { ru: 'Пробежать 3000 м в одном забеге', en: 'Run 3000 m in a single run', es: 'Correr 3000 m en una sola carrera', uk: 'Пробігти 3000 м за один забіг', be: 'Прабегчы 3000 м за адзін забег', zh: '单局跑完 3000 米', de: '3000 m in einem Lauf schaffen' } },
+  sweets300: { icon: '🍭', name: { ru: 'Сладкоежка', en: 'Sweet Tooth', es: 'Goloso', uk: 'Ласун', be: 'Ласуня', zh: '甜食控', de: 'Naschkatze' }, desc: { ru: 'Собрать 300 сладостей за один забег', en: 'Collect 300 sweets in a single run', es: 'Recoger 300 dulces en una sola carrera', uk: 'Зібрати 300 солодощів за один забіг', be: 'Сабраць 300 прысмакаў за адзін забег', zh: '单局收集 300 颗糖果', de: '300 Süßigkeiten in einem Lauf sammeln' } },
+  sweets500: { icon: '🍬', name: { ru: 'Сладкий рекорд', en: 'Sweet Record', es: 'Récord dulce', uk: 'Солодкий рекорд', be: 'Салодкі рэкорд', zh: '甜蜜纪录', de: 'Süßer Rekord' }, desc: { ru: 'Собрать 500 сладостей за один забег', en: 'Collect 500 sweets in a single run', es: 'Recoger 500 dulces en una sola carrera', uk: 'Зібрати 500 солодощів за один забіг', be: 'Сабраць 500 прысмакаў за адзін забег', zh: '单局收集 500 颗糖果', de: '500 Süßigkeiten in einem Lauf sammeln' } },
+  top3: { icon: '🏆', name: { ru: 'Бронзовый пьедестал', en: 'Podium Finish', es: 'Podio', uk: 'Бронзовий п’єдестал', be: 'Бронзавы п’едэстал', zh: '登上领奖台', de: 'Podestplatz' }, desc: { ru: 'Войти в топ-3 мирового рейтинга', en: 'Reach the global top 3', es: 'Entrar en el top 3 mundial', uk: 'Увійти до топ-3 світового рейтингу', be: 'Увайсці ў топ-3 сусветнага рэйтынгу', zh: '进入全球排行榜前 3 名', de: 'Die globale Top 3 erreichen' } },
+  top1: { icon: '🥇', name: { ru: 'Чемпион', en: 'Champion', es: 'Campeón', uk: 'Чемпіон', be: 'Чэмпіён', zh: '冠军', de: 'Champion' }, desc: { ru: 'Занять 1-е место в мировом рейтинге', en: 'Take 1st place in the global rating', es: 'Lograr el 1.er puesto en la clasificación mundial', uk: 'Зайняти 1-ше місце у світовому рейтингу', be: 'Заняць 1-е месца ў сусветным рэйтынгу', zh: '在全球排行榜获得第 1 名', de: 'Platz 1 der globalen Rangliste erreichen' } }
 };
 
 /* Аксессуары: слот head / neck / paw, по одному на слот */
 const ACC_SLOTS = ['head', 'neck', 'paw'];
 const ACCESSORIES = [
   { id: 'bow', slot: 'head', icon: '🎀', unlock: { buy: 150 },
-    name: { ru: 'Бантик', en: 'Pink Bow', es: 'Lazo rosa' },
-    desc: { ru: 'Милый розовый бантик у ушка.', en: 'A cute pink bow by the ear.', es: 'Un lindo lazo rosa junto a la oreja.' } },
+    name: { ru: 'Бантик', en: 'Pink Bow', es: 'Lazo rosa', uk: 'Бантик', be: 'Банцік', zh: '粉色蝴蝶结', de: 'Rosa Schleife' },
+    desc: { ru: 'Милый розовый бантик у ушка.', en: 'A cute pink bow by the ear.', es: 'Un lindo lazo rosa junto a la oreja.', uk: 'Милий рожевий бантик біля вушка.', be: 'Мілы ружовы банцік каля вушка.', zh: '耳朵旁可爱的粉色蝴蝶结。', de: 'Eine süße rosa Schleife am Ohr.' } },
   { id: 'chef', slot: 'head', icon: '👨‍🍳', unlock: { ach: 'run3000' },
-    name: { ru: 'Колпак повара', en: 'Chef Hat', es: 'Gorro de chef' },
-    desc: { ru: 'Пышный белый колпак кондитера.', en: 'A fluffy white pastry-chef toque.', es: 'Un esponjoso gorro blanco de repostero.' } },
+    name: { ru: 'Колпак повара', en: 'Chef Hat', es: 'Gorro de chef', uk: 'Ковпак кухаря', be: 'Каўпак кухара', zh: '厨师帽', de: 'Kochmütze' },
+    desc: { ru: 'Пышный белый колпак кондитера.', en: 'A fluffy white pastry-chef toque.', es: 'Un esponjoso gorro blanco de repostero.', uk: 'Пишний білий ковпак кондитера.', be: 'Пышны белы каўпак кандытара.', zh: '蓬松的白色糕点师高帽。', de: 'Eine flauschige weiße Konditormütze.' } },
   { id: 'crown', slot: 'head', icon: '👑', unlock: { ach: 'top1' },
-    name: { ru: 'Корона', en: 'Golden Crown', es: 'Corona dorada' },
-    desc: { ru: 'Золотая корона с самоцветами — только для чемпиона.', en: 'A golden crown with gems — for the champion only.', es: 'Una corona dorada con gemas, solo para el campeón.' } },
+    name: { ru: 'Корона', en: 'Golden Crown', es: 'Corona dorada', uk: 'Корона', be: 'Карона', zh: '金皇冠', de: 'Goldene Krone' },
+    desc: { ru: 'Золотая корона с самоцветами — только для чемпиона.', en: 'A golden crown with gems — for the champion only.', es: 'Una corona dorada con gemas, solo para el campeón.', uk: 'Золота корона із самоцвітами — лише для чемпіона.', be: 'Залатая карона з самацветамі — толькі для чэмпіёна.', zh: '镶有宝石的金色皇冠——冠军专属。', de: 'Eine goldene Krone mit Edelsteinen – nur für den Champion.' } },
   { id: 'bell', slot: 'neck', icon: '🔔', unlock: { buy: 200 },
-    name: { ru: 'Ошейник с бубенчиком', en: 'Bell Collar', es: 'Collar con cascabel' },
-    desc: { ru: 'Красный ошейник с золотым бубенчиком.', en: 'A red collar with a golden bell.', es: 'Un collar rojo con un cascabel dorado.' } },
+    name: { ru: 'Ошейник с бубенчиком', en: 'Bell Collar', es: 'Collar con cascabel', uk: 'Нашийник із дзвіночком', be: 'Ашыйнік з званочкам', zh: '铃铛项圈', de: 'Glockenhalsband' },
+    desc: { ru: 'Красный ошейник с золотым бубенчиком.', en: 'A red collar with a golden bell.', es: 'Un collar rojo con un cascabel dorado.', uk: 'Червоний нашийник із золотим дзвіночком.', be: 'Чырвоны ашыйнік з залатым званочкам.', zh: '带金色铃铛的红色项圈。', de: 'Ein rotes Halsband mit goldener Glocke.' } },
   { id: 'pearls', slot: 'neck', icon: '📿', unlock: { ach: 'sweets500' },
-    name: { ru: 'Жемчужное ожерелье', en: 'Pearl Necklace', es: 'Collar de perlas' },
-    desc: { ru: 'Нитка жемчуга для самых сладких рекордов.', en: 'A string of pearls for the sweetest records.', es: 'Un hilo de perlas para los récords más dulces.' } },
+    name: { ru: 'Жемчужное ожерелье', en: 'Pearl Necklace', es: 'Collar de perlas', uk: 'Перлове намисто', be: 'Жамчужнае калье', zh: '珍珠项链', de: 'Perlenkette' },
+    desc: { ru: 'Нитка жемчуга для самых сладких рекордов.', en: 'A string of pearls for the sweetest records.', es: 'Un hilo de perlas para los récords más dulces.', uk: 'Нитка перлів для найсолодших рекордів.', be: 'Нітка жамчугу для самых салодкіх рэкордаў.', zh: '献给最甜蜜纪录的珍珠项链。', de: 'Eine Perlenkette für die süßesten Rekorde.' } },
   { id: 'ribbon', slot: 'paw', icon: '🎗️', unlock: { buy: 120 },
-    name: { ru: 'Ленточка на лапке', en: 'Paw Ribbon', es: 'Cinta en la pata' },
-    desc: { ru: 'Аккуратная розовая ленточка с бантиком.', en: 'A neat pink ribbon with a tiny bow.', es: 'Una cinta rosa con un pequeño lazo.' } },
+    name: { ru: 'Ленточка на лапке', en: 'Paw Ribbon', es: 'Cinta en la pata', uk: 'Стрічка на лапці', be: 'Стужка на лапцы', zh: '爪上丝带', de: 'Pfotenband' },
+    desc: { ru: 'Аккуратная розовая ленточка с бантиком.', en: 'A neat pink ribbon with a tiny bow.', es: 'Una cinta rosa con un pequeño lazo.', uk: 'Охайна рожева стрічка з бантиком.', be: 'Акуратная ружовая стужка з банцікам.', zh: '系着小蝴蝶结的粉色丝带。', de: 'Ein ordentliches rosa Band mit kleiner Schleife.' } },
   { id: 'bracelet', slot: 'paw', icon: '✨', unlock: { ach: 'run1500' },
-    name: { ru: 'Золотой браслет', en: 'Golden Bracelet', es: 'Pulsera dorada' },
-    desc: { ru: 'Блестящий браслет со звёздочкой.', en: 'A shiny bracelet with a little star.', es: 'Una pulsera brillante con una estrellita.' } }
+    name: { ru: 'Золотой браслет', en: 'Golden Bracelet', es: 'Pulsera dorada', uk: 'Золотий браслет', be: 'Залаты бранзалет', zh: '金手链', de: 'Goldarmband' },
+    desc: { ru: 'Блестящий браслет со звёздочкой.', en: 'A shiny bracelet with a little star.', es: 'Una pulsera brillante con una estrellita.', uk: 'Блискучий браслет із зірочкою.', be: 'Бліскучы бранзалет з зорачкай.', zh: '闪亮的小星星手链。', de: 'Ein glänzendes Armband mit kleinem Stern.' } }
 ];
 
 /* Таланты котят: талант задаёт характеристики питомца */
 const CAT_TRAITS = [
   {
     id: 'classic', weight: 20, rating: { speed: 3, jump: 3, luck: 3 }, base: { speed: 1.00, jump: 1.00, luck: 1.00 },
-    name: { ru: 'Спокойный', en: 'Easygoing', es: 'Tranquilo' },
+    name: { ru: 'Спокойный', en: 'Easygoing', es: 'Tranquilo', uk: 'Спокійний', be: 'Спакойны', zh: '佛系', de: 'Gelassen' },
     desc: {
       ru: 'Надёжный полосатый кот без слабостей: ровные скорость, прыжок и удача.',
       en: 'A reliable tabby with no weak spots: balanced speed, jump and luck.',
-      es: 'Un atigrado fiable sin puntos débiles: velocidad, salto y suerte equilibrados.'
+      es: 'Un atigrado fiable sin puntos débiles: velocidad, salto y suerte equilibrados.',
+      uk: 'Надійний смугастий кіт без слабких місць: рівні швидкість, стрибок і удача.',
+      be: 'Надзейны паласаты кот без слабых месцаў: роўныя хуткасць, скачок і ўдача.',
+      zh: '没有短板的可靠虎斑猫：速度、跳跃和幸运都很均衡。',
+      de: 'Ein zuverlässiger Tiger ohne Schwächen: ausgewogene Werte bei Tempo, Sprung und Glück.'
     }
   },
   {
     id: 'racer', weight: 22, rating: { speed: 5, jump: 2, luck: 3 }, base: { speed: 1.10, jump: 0.97, luck: 1.00 },
-    name: { ru: 'Ветерок', en: 'Speedster', es: 'Correcaminos' },
+    name: { ru: 'Ветерок', en: 'Speedster', es: 'Correcaminos', uk: 'Вітерець', be: 'Ветрык', zh: '追风', de: 'Wirbelwind' },
     desc: {
       ru: 'Носится как ветер: +10% скорости, но прыгает чуть ниже.',
       en: 'Runs like the wind: +10% speed, but jumps a little lower.',
-      es: 'Corre como el viento: +10 % de velocidad, pero salta algo menos.'
+      es: 'Corre como el viento: +10 % de velocidad, pero salta algo menos.',
+      uk: 'Носиться як вітер: +10% швидкості, але стрибає трохи нижче.',
+      be: 'Носіцца як вецер: +10% хуткасці, але скача трохі ніжэй.',
+      zh: '跑得像风一样快：速度 +10%，但跳跃略低。',
+      de: 'Rennt wie der Wind: +10 % Tempo, springt aber etwas niedriger.'
     }
   },
   {
     id: 'jumper', weight: 20, rating: { speed: 2, jump: 5, luck: 3 }, base: { speed: 0.97, jump: 1.12, luck: 1.00 },
-    name: { ru: 'Пружинка', en: 'Springer', es: 'Resortito' },
+    name: { ru: 'Пружинка', en: 'Springer', es: 'Resortito', uk: 'Пружинка', be: 'Пружынка', zh: '弹簧', de: 'Sprungfeder' },
     desc: {
       ru: 'Прыгает выше всех: +12% к прыжку, зато бежит чуть медленнее.',
       en: 'Leaps higher than anyone: +12% jump, but runs a bit slower.',
-      es: 'Salta más alto que nadie: +12 % de salto, pero corre algo más lento.'
+      es: 'Salta más alto que nadie: +12 % de salto, pero corre algo más lento.',
+      uk: 'Стрибає вище за всіх: +12% до стрибка, зате біжить трохи повільніше.',
+      be: 'Скача вышэй за ўсіх: +12% да скачка, але бяжыць трохі павольней.',
+      zh: '跳得比谁都高：跳跃 +12%，但跑得稍慢。',
+      de: 'Springt höher als alle anderen: +12 % Sprung, rennt aber etwas langsamer.'
     }
   },
   {
     id: 'lucky', weight: 16, rating: { speed: 3, jump: 3, luck: 5 }, base: { speed: 1.00, jump: 1.00, luck: 1.25 },
-    name: { ru: 'Счастливчик', en: 'Lucky Paws', es: 'Patas de Suerte' },
+    name: { ru: 'Счастливчик', en: 'Lucky Paws', es: 'Patas de Suerte', uk: 'Щасливчик', be: 'Шчасліўчык', zh: '幸运爪', de: 'Glückspfote' },
     desc: {
       ru: 'Сладости сами липнут к лапкам: +25% сладостей.',
       en: 'Sweets stick to their paws: +25% sweets.',
-      es: 'Los dulces se pegan a sus patas: +25 % de dulces.'
+      es: 'Los dulces se pegan a sus patas: +25 % de dulces.',
+      uk: 'Солодощі самі липнуть до лапок: +25% солодощів.',
+      be: 'Прысмакі самі ліпнуць да лапак: +25% прысмакаў.',
+      zh: '糖果会自动粘到爪子上：糖果 +25%。',
+      de: 'Süßigkeiten kleben an den Pfoten: +25 % Süßigkeiten.'
     }
   },
   {
     id: 'allround', weight: 10, rating: { speed: 4, jump: 4, luck: 4 }, base: { speed: 1.05, jump: 1.05, luck: 1.08 },
-    name: { ru: 'Звёздочка', en: 'Little Star', es: 'Estrellita' },
+    name: { ru: 'Звёздочка', en: 'Little Star', es: 'Estrellita', uk: 'Зірочка', be: 'Зорачка', zh: '小星星', de: 'Kleiner Star' },
     desc: {
       ru: 'Редкий талант: скорость, прыжок и удача чуть выше обычного.',
       en: 'A rare talent: speed, jump and luck are all a little above average.',
-      es: 'Un talento raro: velocidad, salto y suerte un poco por encima de la media.'
+      es: 'Un talento raro: velocidad, salto y suerte un poco por encima de la media.',
+      uk: 'Рідкісний талант: швидкість, стрибок і удача трохи вищі за звичайні.',
+      be: 'Рэдкі талент: хуткасць, скачок і ўдача трохі вышэйшыя за звычайныя.',
+      zh: '稀有天赋：速度、跳跃和幸运都略高于普通。',
+      de: 'Ein seltenes Talent: Tempo, Sprung und Glück liegen etwas über dem Durchschnitt.'
     }
   },
   {
     id: 'sweet', weight: 12, rating: { speed: 3, jump: 4, luck: 4 }, base: { speed: 1.01, jump: 1.07, luck: 1.12 },
-    name: { ru: 'Лакомка', en: 'Sweet Tooth', es: 'Goloso' },
+    name: { ru: 'Лакомка', en: 'Sweet Tooth', es: 'Goloso', uk: 'Ласун', be: 'Ласуня', zh: '甜食控', de: 'Naschkatze' },
     desc: {
       ru: 'Любит сладкое: +7% к прыжку и +12% сладостей.',
       en: 'Loves treats: +7% jump and +12% sweets.',
-      es: 'Le encantan los dulces: +7 % de salto y +12 % de dulces.'
+      es: 'Le encantan los dulces: +7 % de salto y +12 % de dulces.',
+      uk: 'Любить солодке: +7% до стрибка і +12% солодощів.',
+      be: 'Любіць салодкае: +7% да скачка і +12% прысмакаў.',
+      zh: '超爱甜食：跳跃 +7%，糖果 +12%。',
+      de: 'Liebt Süßes: +7 % Sprung und +12 % Süßigkeiten.'
     }
   }
 ];
@@ -778,16 +1529,20 @@ RARITIES.forEach(r => { RARITY_BY_ID[r.id] = r; });
 const CAT_NAMES = {
   ru: ['Барсик', 'Мурзик', 'Пушок', 'Снежок', 'Рыжик', 'Тишка', 'Кексик', 'Зефирка', 'Печенька', 'Сметанка', 'Лапка', 'Крошка', 'Мармеладка', 'Бублик', 'Плюшка', 'Вафелька'],
   en: ['Whiskers', 'Mittens', 'Cookie', 'Muffin', 'Peaches', 'Biscuit', 'Cupcake', 'Sprinkle', 'Toffee', 'Waffle', 'Mochi', 'Dumpling', 'Peanut', 'Crumbs', 'Nugget', 'Pudding'],
-  es: ['Bigotes', 'Calcetín', 'Galleta', 'Muffin', 'Churro', 'Bizcocho', 'Nube', 'Canela', 'Chispa', 'Trufa', 'Tostada', 'Bombón', 'Pipo', 'Patata', 'Coco', 'Fresa']
+  es: ['Bigotes', 'Calcetín', 'Galleta', 'Muffin', 'Churro', 'Bizcocho', 'Nube', 'Canela', 'Chispa', 'Trufa', 'Tostada', 'Bombón', 'Pipo', 'Patata', 'Coco', 'Fresa'],
+  uk: ['Барсик', 'Мурчик', 'Пушок', 'Сніжок', 'Рижик', 'Тишка', 'Кексик', 'Зефірка', 'Печиво', 'Сметанка', 'Лапка', 'Крихітка', 'Мармеладка', 'Бублик', 'Плюшка', 'Вафелька'],
+  be: ['Барсік', 'Мурзік', 'Пушок', 'Сняжок', 'Рудзік', 'Цішка', 'Кексік', 'Зефірка', 'Печыва', 'Смятанка', 'Лапка', 'Крыхта', 'Мармеладка', 'Бублік', 'Плюшка', 'Вафалька'],
+  zh: ['咪咪', '花花', '小白', '团子', '橘子', '年糕', '布丁', '奶糖', '曲奇', '麻薯', '汤圆', '豆包', '糯米', '包子', '芝麻', '糖球'],
+  de: ['Schnurrli', 'Mietz', 'Flocke', 'Schneeball', 'Tiger', 'Minka', 'Keks', 'Zucker', 'Krümel', 'Sahne', 'Pfötchen', 'Mo', 'Marmelade', 'Krapfen', 'Brötchen', 'Waffel']
 };
 
 /* Старые питомцы — только для переноса прогресса из первой версии */
 const LEGACY_PETS = [
-  { id: 'milk', defaultSkin: 'grey', name: { ru: 'Молоко', en: 'Milk', es: 'Leche' } },
-  { id: 'pudding', defaultSkin: 'ginger', name: { ru: 'Пудинг', en: 'Pudding', es: 'Flan' } },
-  { id: 'eclair', defaultSkin: 'white', name: { ru: 'Эклер', en: 'Éclair', es: 'Eclair' } },
-  { id: 'marmalade', defaultSkin: 'pink', name: { ru: 'Мармелад', en: 'Marmalade', es: 'Mermelada' } },
-  { id: 'nochka', defaultSkin: 'night', name: { ru: 'Ночка', en: 'Midnight', es: 'Noche' } }
+  { id: 'milk', defaultSkin: 'grey', name: { ru: 'Молоко', en: 'Milk', es: 'Leche', uk: 'Молоко', be: 'Малако', zh: '牛奶', de: 'Milch' } },
+  { id: 'pudding', defaultSkin: 'ginger', name: { ru: 'Пудинг', en: 'Pudding', es: 'Flan', uk: 'Пудинг', be: 'Пудинг', zh: '布丁', de: 'Pudding' } },
+  { id: 'eclair', defaultSkin: 'white', name: { ru: 'Эклер', en: 'Éclair', es: 'Eclair', uk: 'Еклер', be: 'Эклер', zh: '闪电泡芙', de: 'Éclair' } },
+  { id: 'marmalade', defaultSkin: 'pink', name: { ru: 'Мармелад', en: 'Marmalade', es: 'Mermelada', uk: 'Мармелад', be: 'Мармелад', zh: '橘子果酱', de: 'Marmelade' } },
+  { id: 'nochka', defaultSkin: 'night', name: { ru: 'Ночка', en: 'Midnight', es: 'Noche', uk: 'Нічка', be: 'Ночка', zh: '小夜', de: 'Mitternacht' } }
 ];
 
 const ICINGS = [
