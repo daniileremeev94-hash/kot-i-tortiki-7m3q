@@ -33,6 +33,8 @@ const POUF_AIR_K = 0.30;
 const TABLE_W = 116, TABLE_H = 180;
 const CHAIR_W = 56, CHAIR_SEAT = 60;
 const POUF_W = 80, POUF_H = 34;
+const CAT_SINK = 5;   // на сколько котик визуально утопает в глазури платформы (а не бежит по самому контуру)
+const PROP_SINK = 5;  // на сколько опущена мебель (стул, стол, пуфик) относительно верха платформы
 const CUP_W = 36, CUP_H = 40;
 /* Облака сахарной ваты — невидимое поле далеко под картой; камера спускается туда при падении */
 const CLOUD_FIELD_Y = 840;
@@ -1399,7 +1401,7 @@ function pickSweetType() {
 
 let propSeq = 0;
 function addProp(kind, x, y, w, h) {
-  const p = { id: propSeq++, kind, x, y, w, h, hit: false, wob: rand(0, 6.28), cool: 0, anim: 0 };
+  const p = { id: propSeq++, kind, x, y: y + PROP_SINK, w, h, hit: false, wob: rand(0, 6.28), cool: 0, anim: 0 };
   game.props.push(p);
   return p;
 }
@@ -2974,7 +2976,7 @@ function drawIdleScene(c) {
   IDLE_SWEETS.forEach(s => { if (s.x < VIEW_W + 30) drawSweet(c, s.x, s.y, s.type, game.time, s.phase); });
   const st = stageOf(levelInfo(profile.xp).level);
   const skin = SKINS[activeSkinId()] || SKINS.grey;
-  drawCat(c, 268, 424, 1.35 * st.scale, skin, {
+  drawCat(c, 268, 424 + CAT_SINK, 1.35 * st.scale, skin, {
     t: game.time, phase: game.time * 11, running: true, gear: activeGear(), shadow: true
   });
 }
@@ -3205,7 +3207,7 @@ function drawGameWorld(c) {
       rot: resc.rot || 0, sleepy: resc.phase === 'rest', squashY: resc.phase === 'rest' ? 0.95 : 1
     });
   } else {
-    drawCat(c, cat.x - cam, cat.y, st.scale, skin, {
+    drawCat(c, cat.x - cam, cat.y + (cat.platform ? CAT_SINK : 0), st.scale, skin, {
       t: game.time, phase: cat.phase, running: cat.grounded, airborne: !cat.grounded, vy: cat.vy, gear: activeGear(), shadow: true,
       squash: cat.land || 0,
       rot: slipping ? Math.sin(game.time * 22) * 0.22 * clamp(game.slip / 0.3, 0, 1) : 0,
