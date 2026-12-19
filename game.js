@@ -164,6 +164,30 @@ function rollRarity() {
   for (const r of RARITIES) { x -= r.weight; if (x <= 0) return r.id; }
   return 'common';
 }
+/* ---- Слияние котят: 6 одинаковых по редкости → 1 котёнок следующей редкости ---- */
+const MERGE_COUNT = 6;
+function nextRarityId(id) {
+  const i = RARITIES.findIndex(r => r.id === id);
+  return (i >= 0 && i < RARITIES.length - 1) ? RARITIES[i + 1].id : null;
+}
+function catsByRarity(id) {
+  return profile.cats.filter(c => rarityOf(c).id === id);
+}
+function catUpgradeTotal(cat) {
+  const up = (cat && cat.upgrades) || {};
+  return UPGRADES.reduce((s, u) => s + (Number(up[u.id]) || 0), 0);
+}
+/* Кого отдаём в слияние: сначала неактивные, затем с наименьшей прокачкой; активный — в самом конце */
+function mergeCandidates(rarityId) {
+  const active = profile.activeCat;
+  return catsByRarity(rarityId).slice().sort((a, b) => {
+    const aAct = a.id === active ? 1 : 0, bAct = b.id === active ? 1 : 0;
+    if (aAct !== bAct) return aAct - bAct;
+    const ua = catUpgradeTotal(a), ub = catUpgradeTotal(b);
+    if (ua !== ub) return ua - ub;
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
 function makeUpgrades(src) {
   const out = {};
   const raw = (src && typeof src === 'object') ? src : {};
@@ -568,8 +592,8 @@ function effectiveStats(upOverrides) {
   const rar = rarityOf(cat);
   const up = upOverrides || (cat && cat.upgrades) || {};
   const speedMul = tr.base.speed * rar.mult * (1 + (Number(up.speed) || 0) * 0.042);
-  // Прыжок от прокачки и редкости не зависит — только талант котёнка
-  const jumpMul = tr.base.jump;
+  // Редкость частично усиливает и прыжок (см. RARITIES[].jump), а не только скорость и сладости
+  const jumpMul = tr.base.jump * (rar.jump || 1);
   const sweetMul = (1 + (Number(up.sweet) || 0) * 0.06) * rar.mult;
   const speed = BASE_SPEED * speedMul;
   const jumpV = BASE_JUMP * jumpMul;
@@ -3045,6 +3069,29 @@ function updateHud() {
   }
 }
 
+/* Подсказки-стрелки у вкладок: видны, только когда вкладки не помещаются в ширину */
+function updateTabsScroll() {
+  const tabs = $('tabs'), wrap = $('tabsWrap');
+  if (!tabs || !wrap) return;
+  const max = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+  wrap.classList.toggle('can-left', tabs.scrollLeft > 2);
+  wrap.classList.toggle('can-right', max - tabs.scrollLeft > 2);
+}
+let tabsScrollTarget = null, tabsScrollReset = null;
+function scrollTabsBy(dir) {
+  const tabs = $('tabs');
+  if (!tabs) return;
+  const step = Math.max(140, Math.round(tabs.clientWidth * 0.55));
+  const max = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
+  // Быстрые клики подряд складываются от цели, а не от текущей середины анимации
+  const base = tabsScrollTarget == null ? tabs.scrollLeft : tabsScrollTarget;
+  const next = Math.max(0, Math.min(max, base + dir * step));
+  tabsScrollTarget = next;
+  tabs.scrollTo({ left: next, behavior: 'smooth' });
+  clearTimeout(tabsScrollReset);
+  tabsScrollReset = setTimeout(() => { tabsScrollTarget = null; }, 500);
+}
+
 function renderStatic() {
   document.documentElement.lang = profile.lang;
   document.title = t('brand') + ' 🍰';
@@ -3059,6 +3106,10 @@ function renderStatic() {
     const label = t('tabs.' + b.dataset.tab);
     if (tx) tx.textContent = label; else b.textContent = label;
   });
+  const tp = $('tabsPrev'), tn = $('tabsNext');
+  if (tp) { tp.title = t('tabsScroll.prev'); tp.setAttribute('aria-label', t('tabsScroll.prev')); }
+  if (tn) { tn.title = t('tabsScroll.next'); tn.setAttribute('aria-label', t('tabsScroll.next')); }
+  updateTabsScroll();
   $('rotateHint').textContent = t('rotate');
   $('desktopHint').textContent = t('home.controlJump') + ': ' + t('home.controlJumpKeys') + ' · ' + t('home.controlPause') + ': ' + t('home.controlPauseKeys');
   $('hudUnit').textContent = t('mShort');
@@ -3194,6 +3245,37 @@ function traitBarsHTML(trait) {
   return bars;
 }
 
+function mergeCardHTML() {
+  let rows = '';
+  for (let i = 0; i < RARITIES.length - 1; i++) {
+    const from = RARITIES[i], to = RARITIES[i + 1];
+    const have = catsByRarity(from.id).length;
+    const pct = Math.min(100, Math.round(have / MERGE_COUNT * 100));
+    const can = have >= MERGE_COUNT;
+    rows += '' +
+      '<div class="merge-row' + (can ? ' can' : '') + '">' +
+        '<div class="merge-what">' +
+          '<span class="rarity-badge r-' + from.id + '">' + esc(rarityName(from)) + '</span>' +
+          '<span class="merge-arrow">×' + MERGE_COUNT + ' →</span>' +
+          '<span class="rarity-badge r-' + to.id + '">' + esc(rarityName(to)) + '</span>' +
+        '</div>' +
+        '<div class="merge-prog"><div class="merge-bar"><i style="width:' + pct + '%"></i></div><span class="merge-have">' + have + ' / ' + MERGE_COUNT + '</span></div>' +
+        '<button type="button" class="btn btn-sm ' + (can ? 'btn-primary' : '') + '" data-act="merge-cats" data-rarity="' + from.id + '"' + (can ? '' : ' disabled') + '>' + t('pets.mergeBtn') + '</button>' +
+      '</div>';
+  }
+  return '' +
+    '<div class="merge-card">' +
+      '<div class="merge-head">' +
+        '<div class="adopt-ico merge-ico">🔀</div>' +
+        '<div class="adopt-main">' +
+          '<div class="adopt-title">' + t('pets.mergeTitle') + '</div>' +
+          '<div class="adopt-desc">' + t('pets.mergeDesc') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="merge-list">' + rows + '</div>' +
+    '</div>';
+}
+
 function petsHTML() {
   const lvl = levelInfo(profile.xp).level;
   const cost = adoptCost();
@@ -3211,6 +3293,7 @@ function petsHTML() {
         (can ? '' : '<span class="up-poor">' + t('pets.poor', { n: cost - profile.sweets }) + '</span>') +
       '</div>' +
     '</div>';
+  html += mergeCardHTML();
   html += '<div class="pets-grid">';
   for (const cat of profile.cats) {
     const active = profile.activeCat === cat.id;
@@ -3220,6 +3303,7 @@ function petsHTML() {
     const nameEsc = esc(cat.name);
     const idAttr = esc(cat.id);
     const bonusPct = Math.round((rar.mult - 1) * 100);
+    const jumpPct = Math.round(((rar.jump || 1) - 1) * 100);
     let actions = '';
     if (!active) actions += '<button type="button" class="btn btn-sm btn-primary" data-act="select-cat" data-cat="' + idAttr + '">' + t('pets.choose') + '</button>';
     actions += '<button type="button" class="btn btn-sm btn-alt" data-act="rename-cat" data-cat="' + idAttr + '">' + t('pets.rename') + '</button>';
@@ -3231,7 +3315,7 @@ function petsHTML() {
           '<div class="pet-name">' + nameEsc + rarityBadge(rar) + (active ? '<span class="pet-tag">' + t('pets.active') + '</span>' : '') + '</div>' +
           '<div class="trait-line"><span class="trait-tag">' + esc(loc(tr.name)) + '</span>' + (rar.hp > 3 ? '<span class="trait-tag hp-tag">🐾 ' + t('pets.hp4') + '</span>' : '') + '</div>' +
           '<div class="pet-desc">' + esc(loc(tr.desc)) + '</div>' +
-          '<div class="pet-rarity">' + t('pets.rarityBonus', { v: bonusPct }) + '</div>' +
+          '<div class="pet-rarity">' + t('pets.rarityBonus', { v: bonusPct, j: jumpPct }) + '</div>' +
           '<div class="bars">' + traitBarsHTML(tr) + '</div>' +
           '<div class="pet-actions">' + actions + '</div>' +
         '</div>' +
@@ -3394,6 +3478,7 @@ function renderMenu(keepView) {
       else if (active.dataset.cat) focusSel += '[data-cat="' + active.dataset.cat + '"]';
       else if (active.dataset.skin) focusSel += '[data-skin="' + active.dataset.skin + '"]';
       else if (active.dataset.acc) focusSel += '[data-acc="' + active.dataset.acc + '"]';
+      else if (active.dataset.rarity) focusSel += '[data-rarity="' + active.dataset.rarity + '"]';
       else if (active.dataset.slot) focusSel += '[data-slot="' + active.dataset.slot + '"]';
     }
   }
@@ -3663,6 +3748,25 @@ $('tabs').addEventListener('click', e => {
   renderMenu();
   if (currentTab === 'board') loadBoard();
 });
+$('tabsPrev').addEventListener('click', () => { sfxClick(); scrollTabsBy(-1); });
+$('tabsNext').addEventListener('click', () => { sfxClick(); scrollTabsBy(1); });
+$('tabs').addEventListener('scroll', updateTabsScroll, { passive: true });
+$('tabs').addEventListener('pointerdown', () => { tabsScrollTarget = null; });
+// Колесо мыши над вкладками листает их вбок (на тач-экранах работает обычный свайп)
+$('tabs').addEventListener('wheel', e => {
+  const tabs = $('tabs');
+  if (tabs.scrollWidth - tabs.clientWidth <= 2) return;
+  const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  if (!d) return;
+  tabsScrollTarget = null;
+  tabs.scrollLeft += d;
+  e.preventDefault();
+}, { passive: false });
+addEventListener('resize', updateTabsScroll);
+addEventListener('orientationchange', () => setTimeout(updateTabsScroll, 150));
+if (document.fonts && document.fonts.ready) {
+  try { document.fonts.ready.then(updateTabsScroll); } catch (e) { /* ignore */ }
+}
 
 $('panel').addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
@@ -3699,6 +3803,30 @@ $('panel').addEventListener('click', e => {
     if (profile.sweets < adoptCost()) return;
     sfxClick();
     openNameModal('adopt', null);
+  } else if (act === 'merge-cats') {
+    const fromId = btn.dataset.rarity;
+    const toId = nextRarityId(fromId);
+    if (!toId) return;
+    const cand = mergeCandidates(fromId);
+    if (cand.length < MERGE_COUNT) return;
+    const usedIds = new Set(cand.slice(0, MERGE_COUNT).map(c => c.id));
+    const activeUsed = usedIds.has(profile.activeCat);
+    profile.cats = profile.cats.filter(c => !usedIds.has(c.id));
+    const ownedSkins = SKIN_ORDER.filter(id => skinOwned(id));
+    const cat = makeCat({
+      id: 'cat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      name: randomCatName(profile.lang),
+      skin: ownedSkins[(Math.random() * ownedSkins.length) | 0] || 'grey',
+      trait: rollTrait(),
+      rarity: toId
+    }, profile.lang);
+    profile.cats.push(cat);
+    if (activeUsed || !profile.cats.some(c => c.id === profile.activeCat)) profile.activeCat = cat.id;
+    saveProfile();
+    sfxLevelUp();
+    updateWallet();
+    renderMenu(true);
+    showToast(t('pets.mergeDone', { name: cat.name, rarity: rarityName(RARITY_BY_ID[toId]) }));
   } else if (act === 'select-cat') {
     const id = btn.dataset.cat;
     if (profile.cats.some(c => c.id === id)) {

@@ -5,6 +5,7 @@ const I18N = {
     brand: 'Кот и Тортики',
     tagline: 'кондитерский раннер',
     tabs: { home: 'Игра', upgrades: 'Прокачка', pets: 'Питомцы', skins: 'Скины', accessories: 'Аксессуары', board: 'Рейтинг' },
+    tabsScroll: { prev: 'Пролистать вкладки влево', next: 'Пролистать вкладки вправо' },
     home: {
       heroTitle: 'Беги по тортикам!',
       heroSub: 'Серый кот мчится по кондитерской вселенной. Перепрыгивай пропасти, собирай сладости и расти своего котёнка.',
@@ -29,7 +30,7 @@ const I18N = {
     stages: { baby: 'Котёнок', teen: 'Подросток', adult: 'Взрослый кот', legend: 'Кот-легенда' },
     up: {
       title: 'Прокачка котёнка',
-      sub: 'Сладости превращаются в скорость, магнит, множитель сладостей и удачу. Прокачка у каждого котёнка своя, а прыжок всегда одинаковый!',
+      sub: 'Сладости превращаются в скорость, магнит, множитель сладостей и удачу. Прокачка у каждого котёнка своя, а прыжок зависит от таланта и редкости!',
       perCat: 'Прокачка этого котёнка',
       growth: 'Рост котёнка',
       xpToNext: '{cur} / {need} опыта до следующего уровня',
@@ -72,7 +73,11 @@ const I18N = {
       renameSave: 'Сохранить',
       defaultCatName: 'Молоко',
       skinPick: 'Окрас котёнка',
-      rarityBonus: 'Бонус редкости: +{v}% к скорости и сладостям',
+      rarityBonus: 'Бонус редкости: +{v}% к скорости и сладостям, +{j}% к прыжку',
+      mergeTitle: 'Слияние котят',
+      mergeDesc: 'Объедини 6 котят одной редкости в одного котёнка следующей редкости: 6 обычных → 1 необычный, 6 необычных → 1 редкий и так далее до легендарного. Первыми в слияние уходят котята с наименьшей прокачкой (активный — в последнюю очередь); имя, окрас и талант нового котёнка выбираются случайно.',
+      mergeBtn: 'Слить 6 → 1',
+      mergeDone: '✨ Слияние удалось: «{name}» — {rarity} котёнок!',
       hp4: '4 лапки'
     },
     name: {
@@ -166,6 +171,7 @@ const I18N = {
     brand: 'Cat & Cakes',
     tagline: 'pastry platform runner',
     tabs: { home: 'Play', upgrades: 'Upgrades', pets: 'Pets', skins: 'Skins', accessories: 'Accessories', board: 'Rating' },
+    tabsScroll: { prev: 'Scroll tabs left', next: 'Scroll tabs right' },
     home: {
       heroTitle: 'Run across the cakes!',
       heroSub: 'A grey cat dashes through a pastry universe. Leap over gaps, collect sweets and raise your kitten.',
@@ -190,7 +196,7 @@ const I18N = {
     stages: { baby: 'Kitten', teen: 'Teen', adult: 'Grown cat', legend: 'Legend cat' },
     up: {
       title: 'Kitten upgrades',
-      sub: 'Sweets turn into speed, magnet, a sweet multiplier and luck. Every kitten has its own upgrades, and the jump never changes!',
+      sub: 'Sweets turn into speed, magnet, a sweet multiplier and luck. Every kitten has its own upgrades, while jumping depends on talent and rarity!',
       perCat: 'Upgrades of this kitten',
       growth: 'Kitten growth',
       xpToNext: '{cur} / {need} XP to the next level',
@@ -233,7 +239,11 @@ const I18N = {
       renameSave: 'Save',
       defaultCatName: 'Milk',
       skinPick: 'Kitten coat',
-      rarityBonus: 'Rarity bonus: +{v}% to speed and sweets',
+      rarityBonus: 'Rarity bonus: +{v}% to speed and sweets, +{j}% to jump',
+      mergeTitle: 'Kitten fusion',
+      mergeDesc: 'Combine 6 kittens of the same rarity into one kitten of the next rarity: 6 common → 1 uncommon, 6 uncommon → 1 rare and so on up to legendary. Kittens with the fewest upgrades are used first (your active kitten goes last); the new kitten’s name, coat and talent are random.',
+      mergeBtn: 'Fuse 6 → 1',
+      mergeDone: '✨ Fusion complete: “{name}” the {rarity} kitten!',
       hp4: '4 paws'
     },
     name: {
@@ -327,6 +337,7 @@ const I18N = {
     brand: 'Gato y Pasteles',
     tagline: 'runner pastelero',
     tabs: { home: 'Jugar', upgrades: 'Mejoras', pets: 'Mascotas', skins: 'Aspectos', accessories: 'Accesorios', board: 'Ranking' },
+    tabsScroll: { prev: 'Desplazar pestañas a la izquierda', next: 'Desplazar pestañas a la derecha' },
     home: {
       heroTitle: '¡Corre por los pasteles!',
       heroSub: 'Un gato gris corre por un universo de repostería. Salta los huecos, recoge dulces y cría a tu gatito.',
@@ -351,7 +362,7 @@ const I18N = {
     stages: { baby: 'Gatito', teen: 'Adolescente', adult: 'Gato adulto', legend: 'Gato leyenda' },
     up: {
       title: 'Mejoras del gatito',
-      sub: 'Los dulces se convierten en velocidad, imán, multiplicador de dulces y suerte. ¡Cada gatito tiene sus propias mejoras y el salto nunca cambia!',
+      sub: 'Los dulces se convierten en velocidad, imán, multiplicador de dulces y suerte. ¡Cada gatito tiene sus propias mejoras, y el salto depende del talento y la rareza!',
       perCat: 'Mejoras de este gatito',
       growth: 'Crecimiento del gatito',
       xpToNext: '{cur} / {need} XP para el siguiente nivel',
@@ -394,7 +405,11 @@ const I18N = {
       renameSave: 'Guardar',
       defaultCatName: 'Leche',
       skinPick: 'Pelaje del gatito',
-      rarityBonus: 'Bonus de rareza: +{v}% a velocidad y dulces',
+      rarityBonus: 'Bonus de rareza: +{v}% a velocidad y dulces, +{j}% al salto',
+      mergeTitle: 'Fusión de gatitos',
+      mergeDesc: 'Combina 6 gatitos de la misma rareza en uno de la siguiente rareza: 6 comunes → 1 poco común, 6 poco comunes → 1 raro y así hasta el legendario. Primero se usan los gatitos con menos mejoras (el activo va al final); el nombre, el pelaje y el talento del nuevo gatito son aleatorios.',
+      mergeBtn: 'Fundir 6 → 1',
+      mergeDone: '✨ ¡Fusión lograda! Nuevo gatito: «{name}» · {rarity}',
       hp4: '4 patas'
     },
     name: {
@@ -706,12 +721,13 @@ const CAT_TRAITS = [
   }
 ];
 
+/* mult — бонус к скорости и сладостям, jump — бонус к прыжку (частичный, чтобы редкость влияла и на прыжок) */
 const RARITIES = [
-  { id: 'common', weight: 45, mult: 1.00, hp: 3, color: '#8b95a8' },
-  { id: 'uncommon', weight: 28, mult: 1.06, hp: 3, color: '#3aa981' },
-  { id: 'rare', weight: 17, mult: 1.12, hp: 3, color: '#3d8bd9' },
-  { id: 'epic', weight: 8, mult: 1.18, hp: 3, color: '#8f6ae6' },
-  { id: 'legendary', weight: 2, mult: 1.25, hp: 4, color: '#e09a1c' }
+  { id: 'common', weight: 45, mult: 1.00, jump: 1.00, hp: 3, color: '#8b95a8' },
+  { id: 'uncommon', weight: 28, mult: 1.06, jump: 1.03, hp: 3, color: '#3aa981' },
+  { id: 'rare', weight: 17, mult: 1.12, jump: 1.06, hp: 3, color: '#3d8bd9' },
+  { id: 'epic', weight: 8, mult: 1.18, jump: 1.10, hp: 3, color: '#8f6ae6' },
+  { id: 'legendary', weight: 2, mult: 1.25, jump: 1.15, hp: 4, color: '#e09a1c' }
 ];
 const RARITY_BY_ID = {};
 RARITIES.forEach(r => { RARITY_BY_ID[r.id] = r; });

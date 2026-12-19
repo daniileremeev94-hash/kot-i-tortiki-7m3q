@@ -877,3 +877,90 @@ body{
   }
   .rotate-hint{display:none}
 }
+
+/* ============================================================
+   v15: слияние котят + подсказки-стрелки для прокрутки вкладок
+   ============================================================ */
+
+/* ---------- СЛИЯНИЕ В «ПИТОМЦАХ» ---------- */
+.merge-card{
+  background:linear-gradient(135deg,#eef5ff,#f4ecff 60%,#fff1f8);
+  border:2.5px solid var(--ink);border-radius:22px;padding:13px 16px;margin-bottom:14px;
+  box-shadow:4px 5px 0 rgba(59,42,69,.12);
+}
+.merge-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px}
+.merge-ico{background:linear-gradient(160deg,#e8f1ff,#f1e6ff)}
+.merge-list{display:grid;gap:7px}
+.merge-row{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:rgba(255,255,255,.7);border:2px solid rgba(59,42,69,.18);
+  border-radius:16px;padding:6px 10px;transition:border-color .15s, box-shadow .15s, background .15s;
+}
+.merge-row.can{border-color:var(--ink);background:#fff;box-shadow:2px 3px 0 rgba(59,42,69,.12)}
+.merge-what{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:186px}
+.merge-arrow{font-size:11.5px;font-weight:900;color:var(--ink-soft);white-space:nowrap}
+.merge-prog{display:flex;align-items:center;gap:7px;flex:1;min-width:104px}
+.merge-bar{flex:1;height:10px;border:2px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden;min-width:44px}
+.merge-bar i{display:block;height:100%;background:linear-gradient(90deg,#8f7bff,#ff8fb8);border-radius:999px}
+.merge-have{font-size:11.5px;font-weight:900;color:var(--ink-soft);white-space:nowrap}
+.merge-row .btn{padding:5px 12px;font-size:12px;box-shadow:2px 3px 0 var(--ink);white-space:nowrap}
+
+/* ---------- ВКЛАДКИ: СТРЕЛКИ ПРОКРУТКИ ---------- */
+.tabs-wrap{
+  position:relative;display:flex;align-items:center;flex-shrink:0;overflow:hidden;
+  background:linear-gradient(180deg,#f6efff,#fcf6ff);
+  border-bottom:2.5px dashed rgba(59,42,69,.16);
+}
+.tabs-wrap .tabs{
+  flex:1;min-width:0;border-bottom:0;background:transparent;scroll-behavior:smooth;
+}
+.tabs-wrap::before,.tabs-wrap::after{
+  content:'';position:absolute;top:0;bottom:0;width:46px;pointer-events:none;z-index:1;
+  opacity:0;transition:opacity .18s;
+}
+.tabs-wrap::before{left:0;background:linear-gradient(90deg,#f8f2ff 38%,rgba(248,242,255,0))}
+.tabs-wrap::after{right:0;background:linear-gradient(270deg,#fbf6ff 38%,rgba(251,246,255,0))}
+.tabs-wrap.can-left::before,.tabs-wrap.can-right::after{opacity:1}
+.tabs-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:2;
+  width:30px;height:30px;padding:0 0 2px;border-radius:50%;
+  border:2.5px solid var(--ink);background:#fff;color:var(--ink);
+  font-size:20px;font-weight:900;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:2px 2px 0 var(--ink);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .18s, transform .12s, box-shadow .12s;
+}
+.tabs-arrow.left{left:5px}
+.tabs-arrow.right{right:5px}
+.tabs-wrap.can-left .tabs-arrow.left,
+.tabs-wrap.can-right .tabs-arrow.right{opacity:1;visibility:visible;pointer-events:auto}
+.tabs-arrow:hover{transform:translateY(-50%) scale(1.08)}
+.tabs-arrow:active{transform:translateY(-50%) translate(1px,2px);box-shadow:0 0 0 var(--ink)}
+.tabs-arrow:focus-visible{outline:3px solid #8f7bff;outline-offset:2px}
+
+@media (max-width:720px){
+  .merge-card{padding:11px 12px}
+  .merge-head{gap:10px}
+  .merge-row{gap:6px 8px;padding:6px 8px}
+  .merge-what{min-width:0}
+  .merge-prog{flex-basis:100%;order:3}
+  .merge-row .btn{margin-left:auto}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .merge-card{padding:9px 12px;margin-bottom:10px;border-radius:18px}
+  .merge-head{gap:10px;margin-bottom:7px}
+  .merge-ico{width:40px;height:40px;font-size:21px;border-radius:13px}
+  .merge-list{gap:5px}
+  .merge-row{padding:4px 8px;gap:7px;border-radius:13px}
+  .merge-row .btn{padding:4px 10px;font-size:11px;box-shadow:2px 2px 0 var(--ink)}
+  .merge-prog{gap:5px}
+  .merge-bar{height:8px}
+  .merge-have{font-size:10.5px}
+  .merge-arrow{font-size:10.5px}
+  .merge-what .rarity-badge{font-size:10px;padding:1px 7px}
+  .tabs-arrow{width:25px;height:25px;font-size:17px;border-width:2px;box-shadow:1.5px 1.5px 0 var(--ink)}
+  .tabs-arrow.left{left:3px}
+  .tabs-arrow.right{right:3px}
+  .tabs-wrap::before,.tabs-wrap::after{width:36px}
+}
