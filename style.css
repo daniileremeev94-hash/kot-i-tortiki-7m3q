@@ -108,7 +108,8 @@ button{font-family:inherit}
 /* ---------- ОВЕРЛЕИ ---------- */
 .overlay{
   position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
-  padding:16px;background:rgba(255,240,232,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  /* без backdrop-filter: размытие анимированного канваса под оверлеем сильно сажало FPS */
+  padding:16px;background:rgba(255,240,232,.88);
   overflow-y:auto;
 }
 .card{
@@ -466,8 +467,7 @@ body{
   background:
     radial-gradient(820px 520px at 12% 8%, rgba(201,182,255,.42), transparent 62%),
     radial-gradient(760px 520px at 88% 92%, rgba(255,159,197,.4), transparent 62%),
-    rgba(255,245,238,.7);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    rgba(255,245,238,.86);
 }
 .card{
   background:linear-gradient(180deg,#fffdf9 0%,var(--paper) 60%,#fff7f1 100%);

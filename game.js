@@ -1347,8 +1347,9 @@ const game = {
   xpGain: 0, levelBefore: 1, runActive: false
 };
 
+let qualityCap = 2; // адаптивное качество: потолок dpr (2 → 1.5 → 1.25 → 1)
 function setupCanvas() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, 2, qualityCap);
   // Логическая высота мира всегда 540, а ширина подстраивается под форму сцены:
   // в горизонтальном режиме сцена шире — видно больше карты (как в «динозаврике» Chrome)
   const wrap = $('stageWrap');
@@ -2852,14 +2853,50 @@ function drawCakePlatform(c, x, y, w, h, style, seed) {
   return { style, w, h, drips };
 }
 
+/* Платформа рисуется один раз в офскрин-канвас (кэш на самом объекте платформы),
+   а каждый кадр просто блитится картинкой — это сильно разгружает отрисовку. */
+const PF_PAD_L = 8, PF_PAD_T = 8, PF_PAD_B = 16;
 function drawPlatform(c, p, cam) {
   const sx = p.x - cam, y = p.y, w = p.w, h = PLAT_H;
   if (sx + w < -30 || sx > VIEW_W + 30) return;
-  const seed = ((Math.round(p.x * 13 + p.y * 7 + p.w * 3) + (p.style | 0) * 101 + 17) >>> 0) || 1;
-  drawCakePlatform(c, sx, y, w, h, p.style, seed);
+  let im = p._im;
+  if (!im || im.dpr !== dpr || im.w !== w) {
+    const seed = ((Math.round(p.x * 13 + p.y * 7 + p.w * 3) + (p.style | 0) * 101 + 17) >>> 0) || 1;
+    const lw = w + PF_PAD_L * 2, lh = h + PF_PAD_T + PF_PAD_B;
+    const cw = Math.max(1, Math.ceil(lw * dpr)), ch = Math.max(1, Math.ceil(lh * dpr));
+    const off = document.createElement('canvas');
+    off.width = cw; off.height = ch;
+    const g = off.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawCakePlatform(g, PF_PAD_L, PF_PAD_T, w, h, p.style, seed);
+    im = p._im = { cv: off, dpr, w, cw, ch };
+  }
+  c.drawImage(im.cv, sx - PF_PAD_L, y - PF_PAD_T, im.cw / dpr, im.ch / dpr);
 }
 
 /* ---------------- ОТРИСОВКА ЧАСТИЦ ---------------- */
+/* Эмодзи-частицы растеризуем один раз в маленький спрайт и дальше блитим:
+   fillText цветных эмодзи каждый кадр — один из самых тяжёлых вызовов canvas. */
+const emojiSpriteCache = new Map();
+function emojiSprite(ch, px) {
+  const size = Math.max(8, Math.round(px));
+  const sd = Math.max(1, Math.min(2, dpr));
+  const key = ch + '|' + size + '@' + sd;
+  let sp = emojiSpriteCache.get(key);
+  if (!sp) {
+    const pd = Math.ceil(size * sd * 1.9) + 4;
+    const off = document.createElement('canvas');
+    off.width = pd; off.height = pd;
+    const g = off.getContext('2d');
+    g.font = (size * sd) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(ch, pd / 2, pd / 2 + size * sd * 0.05);
+    sp = { cv: off, side: pd / sd };
+    if (emojiSpriteCache.size > 240) emojiSpriteCache.clear();
+    emojiSpriteCache.set(key, sp);
+  }
+  return sp;
+}
 function drawFx(c, cam) {
   for (const p of game.particles) {
     const a = clamp(p.life / (p.max || 1), 0, 1);
@@ -2870,9 +2907,8 @@ function drawFx(c, cam) {
     c.translate(x, p.y);
     if (p.kind === 'emoji') {
       c.rotate(p.rot);
-      c.font = p.size + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(p.ch, 0, 0);
+      const sp = emojiSprite(p.ch, p.size);
+      c.drawImage(sp.cv, -sp.side / 2, -sp.side / 2, sp.side, sp.side);
     } else if (p.kind === 'sprinkle') {
       c.rotate(p.rot);
       c.fillStyle = p.color;
@@ -4008,13 +4044,19 @@ function submitNameModal() {
 /* ---------------- МОДАЛКА ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ КОТЁНКА ---------------- */
 let delConfirm = null; // { catId }
 
+/* Компенсация за удаление котёнка: 50 🍬 за обычного и ещё +50 🍬 за каждую ступень редкости */
+function delCompensation(cat) {
+  const i = RARITIES.findIndex(r => r.id === rarityOf(cat).id);
+  return 50 * (Math.max(0, i) + 1);
+}
+
 function openDelModal(catId) {
   const cat = profile.cats.find(c => c.id === catId);
   if (!cat) return;
   if (profile.cats.length <= 1) { showToast(t('pets.delLast')); return; }
   delConfirm = { catId };
   $('confirmTitle').textContent = t('pets.delTitle');
-  $('confirmSub').textContent = t('pets.delSub', { name: cat.name });
+  $('confirmSub').textContent = t('pets.delSub', { name: cat.name, comp: delCompensation(cat) });
   $('confirmCancelBtn').textContent = t('common.cancel');
   $('confirmOkBtn').textContent = t('pets.delOk');
   $('ovConfirm').classList.remove('hidden');
@@ -4042,6 +4084,7 @@ function confirmDeleteCat() {
     return;
   }
   const cat = profile.cats[idx];
+  const comp = delCompensation(cat);
   const wasActive = profile.activeCat === cat.id;
   profile.cats.splice(idx, 1);
   if (wasActive || !profile.cats.some(c => c.id === profile.activeCat)) {
@@ -4051,12 +4094,13 @@ function confirmDeleteCat() {
     mergeState.selected = mergeSelectedIds().filter(x => x !== id);
     if (catsByRarity(mergeState.rarity).length < MERGE_COUNT) mergeState = null;
   }
+  profile.sweets = Math.max(0, Number(profile.sweets) || 0) + comp;
   saveProfile();
   closeConfirm(true);
   updateWallet();
   updateHud();
   renderMenu(true);
-  showToast(t('pets.delDone', { name: cat.name }));
+  showToast(t('pets.delDone', { name: cat.name, comp }));
 }
 
 function pauseGame() {
@@ -4413,7 +4457,33 @@ document.addEventListener('visibilitychange', () => {
 /* ---------------- ИГРОВОЙ ЦИКЛ ---------------- */
 let lastFrame = performance.now();
 let lastDrawnState = '';
+let lastMenuDraw = 0;
 let loopNo = 0;
+
+/* Адаптивное качество: если кадры стабильно тяжёлые (в среднем > 22 мс),
+   понижаем разрешение канваса, чтобы игра оставалась плавной. */
+const QUALITY_STEPS = [2, 1.5, 1.25, 1];
+let qualityIdx = 0;
+const perf = { acc: 0, n: 0, slow: 0, lastDrop: 0 };
+function noteFrameCost(rawMs, now) {
+  if (rawMs <= 0 || rawMs > 120 || now < 1800) return; // прогрев и возврат из свёрнутой вкладки не считаем
+  perf.acc += rawMs; perf.n++;
+  if (perf.n < 40) return;
+  const avg = perf.acc / perf.n;
+  perf.acc = 0; perf.n = 0;
+  if (avg > 22) {
+    perf.slow++;
+    if (perf.slow >= 2 && qualityIdx < QUALITY_STEPS.length - 1 && now - perf.lastDrop > 2500) {
+      qualityIdx++;
+      perf.lastDrop = now;
+      perf.slow = 0;
+      qualityCap = QUALITY_STEPS[qualityIdx];
+      setupCanvas();
+    }
+  } else if (avg < 18) {
+    perf.slow = 0;
+  }
+}
 
 function drawVisiblePreviews() {
   if (!previewNodes.length) return;
@@ -4426,8 +4496,10 @@ function drawVisiblePreviews() {
 }
 
 function loop(now) {
-  const dt = Math.min(0.045, Math.max(0, (now - lastFrame) / 1000));
+  const rawMs = now - lastFrame;
+  const dt = Math.min(0.045, Math.max(0, rawMs / 1000));
   lastFrame = now;
+  noteFrameCost(rawMs, now);
   game.time += dt;
 
   if (game.state === 'playing') {
@@ -4437,11 +4509,14 @@ function loop(now) {
     updateFx(dt);
   }
 
-  // На паузе и на экране конца забега кадр заморожен: не тратим CPU/GPU на перерисовку
+  // На паузе и на экране конца забега кадр заморожен: не тратим CPU/GPU на перерисовку.
+  // В меню сцена декоративная — перерисовываем не чаще ~30 fps.
   const frozen = game.state === 'paused' || game.state === 'over';
-  if (!frozen || forceRedraw || lastDrawnState !== game.state) {
+  const menuWait = game.state === 'menu' && !forceRedraw && lastDrawnState === 'menu' && (now - lastMenuDraw) < 31;
+  if ((!frozen && !menuWait) || forceRedraw || lastDrawnState !== game.state) {
     drawFrame();
     lastDrawnState = game.state;
+    if (game.state === 'menu') lastMenuDraw = now;
     forceRedraw = false;
   }
 
